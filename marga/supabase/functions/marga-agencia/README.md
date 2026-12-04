@@ -31,8 +31,8 @@ Probado sin sesión: 403 «Solo el administrador…», CORS de marga-6bb72.web.a
 con la sesión del admin, que se hace con Marga publicada.
 
 **Acciones de Bartersito (2026-12-04): falta desplegar.** El cambio solo toca `_shared/agenciaLogic.js` (tipo `accion`),
-así que basta volver a desplegar la función con el paso 2. Opcional, para que la tarjeta desaparezca sola cuando se
-decide en Telegram: aplicar `supabase/marga_acciones_bartersito.sql` (sin él, la bandeja se actualiza al recargar).
+así que basta volver a desplegar la función con el paso 2. `supabase/marga_acciones_bartersito.sql` (Realtime de la
+tabla, lectura solo admin) ya se aplicó el 2026-12-04.
 
 Para volver a desplegar:
 
