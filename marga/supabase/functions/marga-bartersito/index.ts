@@ -12,7 +12,8 @@
 //
 // Contrato con n8n:
 //   envía   POST { texto, usuario, origen: 'marga' }  + encabezado x-marga-secret
-//   recibe  { output | texto, grafica?: [{ label, value }] }
+//   recibe  { output | texto, grafica?: [{ label, value }] }; el texto puede traer bloques ```marga```
+//   (tablas, imágenes, entregables… ver README) que se devuelven aparte como `bloques`.
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import { corsHeaders } from '../_shared/authLogic.js';
 import { esAdmin, normalizarRespuesta, SOLO_ADMIN, USER_AGENT, validarMensaje } from '../_shared/bartersitoLogic.js';
