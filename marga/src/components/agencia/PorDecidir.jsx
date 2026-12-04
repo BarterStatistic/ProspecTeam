@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Lightbulb, Image as ImageIcon, Megaphone, CalendarRange, AtSign, MessageCircle, CheckCircle2, PlugZap, Send, RefreshCw,
+  Lightbulb, Image as ImageIcon, Megaphone, CalendarRange, AtSign, MessageCircle, CheckCircle2, PlugZap, Send, RefreshCw, Bot,
 } from 'lucide-react';
 import Card from '../ui/Card.jsx';
 import Button from '../ui/Button.jsx';
@@ -8,7 +8,7 @@ import Modal from '../ui/Modal.jsx';
 import { formatDate } from '../../lib/format.js';
 import { hace } from '../../lib/publicidad.js';
 import {
-  cargarBandeja, contarPendientes, decidir, desdeTexto, miniaturaDrive, quitarDecidida,
+  CLASE_ACCION, cargarBandeja, contarPendientes, decidir, desdeTexto, miniaturaDrive, quitarDecidida,
 } from '../../lib/agencia.js';
 
 const MOTIVOS = [
@@ -22,6 +22,9 @@ const ESTADO_LEGIBLE = {
   caducada: 'Caducada', activa: 'Creada', agregada: 'Agregada', respondido: 'Respondido', ignorado: 'Ignorado',
   publicada: 'Publicada', en_produccion: 'En producción', respondiendo: 'Respondiendo',
 };
+// Las acciones de Bartersito se hacen en Marga, no en Meta
+const ESTADO_ACCION = { ejecutada: 'Hecha en Marga', rechazada: 'No se hace', fallida: 'No se pudo', caducada: 'Caducada' };
+const estadoLegible = (x) => (x.tipo === 'accion' ? ESTADO_ACCION[x.estado] : null) ?? ESTADO_LEGIBLE[x.estado] ?? x.estado;
 
 /**
  * Qué pide cada botón antes de mandar la decisión (mismo texto que la página de Telegram).
@@ -42,6 +45,11 @@ const CONFIRMAR = {
   'cuenta:no': { titulo: 'No agregar la cuenta', boton: 'No agregar', variante: 'danger', nota: 'No se lee ni se vuelve a proponer.' },
   'comentario:responder': { titulo: 'Responder en Facebook', boton: 'Responder', variante: 'sky', campo: 'texto_req', nota: 'Se publica como respuesta de la página de Dinamo.' },
   'comentario:ignorar': { titulo: 'Ignorar comentario', boton: 'Sí, ignorar', variante: 'outline', nota: 'No se responde nada.' },
+  'accion:aprobar': {
+    titulo: 'Aprobar acción de Bartersito', boton: 'Sí, hacerlo en Marga', variante: 'gold',
+    nota: 'Se hace en Marga de inmediato y una sola vez. Si la tarjeta cambió desde que se propuso, no se hace y te digo por qué.',
+  },
+  'accion:rechazar': { titulo: 'Rechazar acción de Bartersito', boton: 'No hacerlo', variante: 'danger', nota: 'No se cambia nada en Marga.' },
 };
 
 function Grupo({ icon: Icon, titulo, items, children }) {
@@ -246,6 +254,19 @@ export default function PorDecidir({ modo, store }) {
         </p>
       )}
 
+      <Grupo icon={Bot} titulo="Acciones que propone Bartersito" items={d.acciones}>
+        {d.acciones.map((a) => (
+          <Tarjeta
+            key={a.id}
+            meta={`Acción #${a.id} · ${CLASE_ACCION[a.clase] ?? a.clase}${a.creado ? ` · ${hace(a.creado)}` : ''}`}
+            titulo={a.titulo}
+            acciones={[b('accion', a, 'aprobar', '✅ Aprobar', 'gold'), b('accion', a, 'rechazar', '❌ Rechazar')]}
+          >
+            {a.detalle && <p className="mt-1 whitespace-pre-line text-[12.5px] text-ink-muted">{a.detalle}</p>}
+          </Tarjeta>
+        ))}
+      </Grupo>
+
       <Grupo icon={ImageIcon} titulo="Piezas en revisión" items={d.piezas}>
         {d.piezas.map((p) => (
           <Tarjeta
@@ -349,7 +370,7 @@ export default function PorDecidir({ modo, store }) {
           <ul className="mt-2 space-y-1">
             {d.decididasHoy.slice(0, 20).map((x, k) => (
               <li key={`${x.tipo}-${x.id}-${k}`} className="flex flex-wrap gap-x-2 text-ink-muted">
-                <span className="font-semibold text-ink">{ESTADO_LEGIBLE[x.estado] ?? x.estado}</span>
+                <span className="font-semibold text-ink">{estadoLegible(x)}</span>
                 <span className="min-w-0 flex-1 truncate">{x.titulo}</span>
                 <span className="text-ink-faint">
                   desde {desdeTexto(x.desde) || '—'}{Number.isFinite(x.cuando) ? ` · ${hace(x.cuando)}` : ''}
@@ -434,6 +455,9 @@ export default function PorDecidir({ modo, store }) {
                 }
                 className="w-full rounded-lg border border-white/10 bg-navy-800 px-3 py-2 text-ink placeholder:text-ink-faint"
               />
+            )}
+            {pidiendo.tipo === 'accion' && pidiendo.item.detalle && (
+              <p className="whitespace-pre-line text-[12.5px] text-ink-muted">{pidiendo.item.detalle}</p>
             )}
             {cfg.nota && <p className="text-[12.5px] text-ink-faint">{cfg.nota}</p>}
             <p className="text-[11.5px] text-ink-faint">

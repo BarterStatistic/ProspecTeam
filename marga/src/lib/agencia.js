@@ -5,6 +5,9 @@
 // Telegram: la base decide una sola vez (public.decidir_*) y el mensaje de Telegram se edita solo.
 // Lo que se decide en Telegram llega a Marga por Supabase Realtime y la tarjeta desaparece sola.
 // En modo demo todo vive en memoria, con la misma forma.
+//
+// Acciones de Bartersito (2026-12-04, sql/051): lo que Bartersito propone hacer en Marga (mover una tarjeta,
+// asignar vendedor, agendar o mover una cita). Solo se hace con el botón de Braulio, aquí o en Telegram.
 
 import { desdeTexto, validarPedido } from '../../supabase/functions/_shared/agenciaLogic.js';
 
@@ -66,6 +69,13 @@ export function normalizarBandeja(d) {
       id: String(c.comment_id), texto: String(c.texto ?? ''), clase: String(c.clase ?? ''), respuesta: String(c.respuesta ?? ''),
       creado: ts(c.creado_fb),
     })),
+    acciones: lista(d.acciones).map((a) => {
+      const [titulo, ...resto] = String(a.resumen ?? '').split('\n');
+      return {
+        id: String(a.id), clase: String(a.tipo ?? ''), titulo: titulo.trim(), detalle: resto.join('\n').trim(),
+        parametros: a.parametros && typeof a.parametros === 'object' ? a.parametros : {}, creado: ts(a.creado_en),
+      };
+    }),
     decididasHoy: lista(d.decididas_hoy).map((x) => ({
       tipo: String(x.tipo ?? ''), id: String(x.id ?? ''), titulo: String(x.titulo ?? ''), estado: String(x.estado ?? ''),
       desde: x.desde ?? null, cuando: ts(x.cuando),
@@ -73,7 +83,10 @@ export function normalizarBandeja(d) {
   };
 }
 
-export const GRUPOS = ['piezas', 'ideas', 'propuestas', 'campanas', 'cuentas', 'comentarios'];
+export const GRUPOS = ['acciones', 'piezas', 'ideas', 'propuestas', 'campanas', 'cuentas', 'comentarios'];
+
+/** Nombre legible de cada tipo de acción de Bartersito. */
+export const CLASE_ACCION = { mover_tarjeta: 'Mover tarjeta', asignar_vendedor: 'Asignar vendedor', cita: 'Cita' };
 
 /** Cuántas cosas esperan una decisión. */
 export function contarPendientes(b) {
@@ -81,12 +94,14 @@ export function contarPendientes(b) {
 }
 
 // Grupo de la bandeja de cada tipo de decisión
-const GRUPO_DE = { idea: 'ideas', pieza: 'piezas', propuesta: 'propuestas', campana: 'campanas', cuenta: 'cuentas', comentario: 'comentarios' };
+const GRUPO_DE = {
+  idea: 'ideas', pieza: 'piezas', propuesta: 'propuestas', campana: 'campanas', cuenta: 'cuentas', comentario: 'comentarios', accion: 'acciones',
+};
 const ESTADO_NUEVO = {
   'idea:autorizar': 'autorizada', 'idea:descartar': 'descartada', 'pieza:publicar': 'aprobada_final', 'pieza:programar': 'programada',
   'pieza:cambios': 'cambios_pedidos', 'pieza:rechazar': 'rechazada', 'propuesta:aprobar': 'aprobada', 'propuesta:rechazar': 'rechazada',
   'campana:crear': 'activa', 'campana:no': 'rechazada', 'cuenta:agregar': 'agregada', 'cuenta:no': 'descartada',
-  'comentario:responder': 'respondido', 'comentario:ignorar': 'ignorado',
+  'comentario:responder': 'respondido', 'comentario:ignorar': 'ignorado', 'accion:aprobar': 'ejecutada', 'accion:rechazar': 'rechazada',
 };
 export const estadoTrasDecidir = (tipo, accion) => ESTADO_NUEVO[`${tipo}:${accion}`] ?? null;
 
@@ -142,6 +157,11 @@ function demoInicial(ahora = Date.now()) {
       { comment_id: '106744505821209_1', texto: '¿Cuánto piden de enganche para la DM 250?', clase: 'compra',
         respuesta: '¡Hola! Desde el 5 %. Escríbenos por WhatsApp y te cotizamos 📲', creado_fb: h(1) },
     ],
+    acciones: [
+      { id: 12, tipo: 'mover_tarjeta', resumen: 'Mover a Juan Pérez de procesos · Crédito por subir a ventas\nYa le entregaron la moto el sábado.',
+        parametros: { cliente_id: 'demo-1', seccion: 'ventas', etapa: '' }, creado_en: h(1) },
+      { id: 13, tipo: 'asignar_vendedor', resumen: 'Pasar a María López de nadie a Emmanuel Bernal', parametros: { cliente_id: 'demo-2', vendedor: 'Emmanuel Bernal' }, creado_en: h(2) },
+    ],
     decididas_hoy: [
       { tipo: 'idea', id: '157', titulo: 'Entrega del sábado', estado: 'autorizada', desde: 'telegram', cuando: h(4) },
     ],
@@ -174,7 +194,8 @@ export function demoDecidir(pedido) {
     demoEstado[g] = demoEstado[g].filter((x) => x !== fila);
   }
   demoEstado.decididas_hoy.unshift({
-    tipo: pedido.tipo, id: String(pedido.id), titulo: fila.titulo ?? fila.nombre ?? (pedido.tipo === 'cuenta' ? `@${pedido.id}` : String(fila.texto).slice(0, 80)),
+    tipo: pedido.tipo, id: String(pedido.id),
+    titulo: fila.titulo ?? fila.nombre ?? (pedido.tipo === 'cuenta' ? `@${pedido.id}` : String(fila.resumen ?? fila.texto).slice(0, 80)),
     estado, desde: 'marga', cuando: new Date().toISOString(),
   });
   return { ok: true, cambio: true, estado, desde: 'marga' };

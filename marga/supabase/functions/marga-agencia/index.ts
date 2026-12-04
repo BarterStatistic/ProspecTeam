@@ -1,6 +1,7 @@
 // supabase/functions/marga-agencia/index.ts
 // Decidir lo de la agencia desde Marga (Fase C, 2026-11-15): ideas, piezas, propuestas de Meta,
-// campañas, cuentas y comentarios. Mismo patrón que marga-bartersito: solo ADMINISTRADOR, el JWT
+// campañas, cuentas y comentarios; desde 2026-12-04 también las acciones de Bartersito en Marga
+// (mover tarjeta, asignar vendedor, cita; webhook bartersito-accion, sql/051). Mismo patrón que marga-bartersito: solo ADMINISTRADOR, el JWT
 // se revisa aquí y el navegador nunca ve los tokens de los botones.
 //
 // No decide por su cuenta: busca el token de la fila (llave de servicio) y llama al MISMO webhook

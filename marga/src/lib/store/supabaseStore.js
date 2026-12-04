@@ -531,8 +531,14 @@ export function createSupabaseStore({ url, key }) {
         canal.on('postgres_changes', { event: '*', schema: 'public', table: tabla }, () => cb(tabla));
       }
       canal.subscribe();
+      // Acciones de Bartersito en su propio canal: si la tabla todavía no está en Realtime
+      // (falta marga_acciones_bartersito.sql), no tumba el aviso de las otras cinco.
+      const acciones = sb.channel('marga-agencia-acciones')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'bartersito_acciones' }, () => cb('bartersito_acciones'));
+      acciones.subscribe();
       return () => {
         sb.removeChannel(canal);
+        sb.removeChannel(acciones);
       };
     },
     /** Mensaje a Bartersito por la Edge Function marga-bartersito. */

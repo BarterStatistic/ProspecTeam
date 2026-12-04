@@ -12,7 +12,11 @@ const REAL = {
   campanas: [{ id: 9, nombre: 'Aguinaldo', desde: '2026-12-01', hasta: '2026-12-24', mensaje_clave: 'm', piezas_meta: 3 }],
   cuentas: [{ username: 'motos', tipo: 'competencia' }],
   comentarios: [{ comment_id: '1_2', texto: '¿Precio?', clase: 'compra', respuesta: 'Hola' }],
-  decididas_hoy: [{ tipo: 'propuesta', id: '60', titulo: 'x', estado: 'aprobada', desde: 'telegram', cuando: '2026-11-15T12:00:00Z' }],
+  acciones: [{ id: 12, tipo: 'mover_tarjeta', resumen: 'Mover a Juan de procesos a ventas\nYa pagó', parametros: { cliente_id: 'c1', seccion: 'ventas' }, creado_en: '2026-12-04T15:00:00Z' }],
+  decididas_hoy: [
+    { tipo: 'propuesta', id: '60', titulo: 'x', estado: 'aprobada', desde: 'telegram', cuando: '2026-11-15T12:00:00Z' },
+    { tipo: 'accion', id: '11', titulo: 'Pasar a Ana de nadie a Emmanuel Bernal', estado: 'ejecutada', desde: 'telegram', cuando: '2026-12-04T14:00:00Z' },
+  ],
 };
 
 describe('normalizarBandeja', () => {
@@ -23,7 +27,9 @@ describe('normalizarBandeja', () => {
     expect(b.propuestas[0].cambio).toEqual({ que: 'Presupuesto diario', antes: '$150/día', despues: '$250/día' });
     expect(b.cuentas[0].id).toBe('motos');
     expect(b.decididasHoy[0].desde).toBe('telegram');
-    expect(contarPendientes(b)).toBe(6);
+    expect(b.acciones[0]).toMatchObject({ id: '12', clase: 'mover_tarjeta', titulo: 'Mover a Juan de procesos a ventas', detalle: 'Ya pagó' });
+    expect(b.decididasHoy[1]).toMatchObject({ tipo: 'accion', estado: 'ejecutada' });
+    expect(contarPendientes(b)).toBe(7);
     expect(normalizarBandeja(null)).toBeNull();
     expect(normalizarBandeja({}).ideas).toEqual([]);
   });
@@ -45,6 +51,9 @@ describe('quitarDecidida', () => {
     expect(b2.decididasHoy[0]).toMatchObject({ tipo: 'idea', id: '161', estado: 'autorizada', desde: 'marga' });
     expect(quitarDecidida(b, { tipo: 'pieza', id: '158', accion: 'programar' }).piezas).toHaveLength(1);
     expect(quitarDecidida(b, { tipo: 'cuenta', id: 'motos', accion: 'no' }).decididasHoy[0].titulo).toBe('@motos');
+    const b3 = quitarDecidida(b, { tipo: 'accion', id: '12', accion: 'aprobar', ahora: 1 });
+    expect(b3.acciones).toEqual([]);
+    expect(b3.decididasHoy[0]).toMatchObject({ tipo: 'accion', id: '12', titulo: 'Mover a Juan de procesos a ventas', estado: 'ejecutada' });
   });
 });
 
@@ -57,6 +66,16 @@ describe('modo demo', () => {
     expect(await decidir('demo', null, { tipo: 'idea', id, accion: 'autorizar' })).toMatchObject({ ok: true, cambio: true, estado: 'autorizada' });
     expect(contarPendientes(demoBandeja())).toBe(n - 1);
     expect(await decidir('demo', null, { tipo: 'idea', id, accion: 'descartar' })).toMatchObject({ yaDecidida: true, mensaje: 'Ya se decidió desde Marga.' });
+  });
+  it('acciones de Bartersito: aprobar una vez y queda en decididas hoy', async () => {
+    const { datos } = await cargarBandeja('demo');
+    const a = datos.acciones[0];
+    expect(await decidir('demo', null, { tipo: 'accion', id: a.id, accion: 'aprobar' })).toMatchObject({ ok: true, cambio: true, estado: 'ejecutada' });
+    const b = demoBandeja();
+    expect(b.acciones.find((x) => x.id === a.id)).toBeUndefined();
+    expect(b.decididasHoy[0]).toMatchObject({ tipo: 'accion', id: a.id, estado: 'ejecutada', desde: 'marga' });
+    expect(b.decididasHoy[0].titulo.startsWith(a.titulo)).toBe(true);
+    expect(await decidir('demo', null, { tipo: 'accion', id: a.id, accion: 'rechazar' })).toMatchObject({ yaDecidida: true });
   });
   it('sin la función en la base se muestra como no conectada', async () => {
     expect(await cargarBandeja('supabase', {})).toEqual({ sinConectar: true });
