@@ -343,18 +343,25 @@ export default function ComisionesView() {
                     <span className="m-chip ml-2 bg-sky2/15 text-sky2">Próximo</span>
                   )}
                 </h3>
-                <span className="text-xs text-gold">
-                  {formatMXN(
-                    filas.reduce(
-                      (a, c) =>
-                        a +
-                        (verPromotor
-                          ? c.comisionPromotor ?? 0
-                          : admin
-                            ? c.comisionTotal
-                            : c.comisionVendedor),
-                      0,
-                    ),
+                <span className="flex flex-wrap items-baseline justify-end gap-x-3 text-xs">
+                  <span className="text-gold" title={verPromotor ? 'Total del promotor' : 'Total de comisiones'}>
+                    {formatMXN(
+                      filas.reduce(
+                        (a, c) =>
+                          a +
+                          (verPromotor
+                            ? c.comisionPromotor ?? 0
+                            : admin
+                              ? c.comisionTotal
+                              : c.comisionVendedor),
+                        0,
+                      ),
+                    )}
+                  </span>
+                  {admin && (
+                    <span className="font-semibold text-state-success">
+                      Admin {formatMXN(filas.reduce((a, c) => a + c.netoAdmin, 0))}
+                    </span>
                   )}
                 </span>
               </div>
@@ -409,11 +416,13 @@ export default function ComisionesView() {
                       {admin && (
                         <>
                           <div className="mt-2 flex items-end justify-between gap-3 border-t border-white/5 pt-2">
-                            <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs">
+                            <dl className="grid grid-cols-3 gap-x-3 gap-y-0.5 text-xs">
                               <dt className="text-ink-faint">Financiado</dt>
                               <dt className="text-ink-faint">Comisión total</dt>
+                              <dt className="text-ink-faint">Ingreso admin</dt>
                               <dd className="text-sky2">{formatMXN(c.montoFinanciado)}</dd>
                               <dd className="text-ink-muted">{formatMXN(c.comisionTotal)}</dd>
+                              <dd className="font-semibold text-state-success">{formatMXN(c.netoAdmin)}</dd>
                             </dl>
                             <div className="-mb-1 -mr-1 flex shrink-0">
                               <Button
@@ -448,7 +457,9 @@ export default function ComisionesView() {
                     con anchos automáticos, las columnas quedaban desalineadas
                     de un grupo a otro. Cliente toma el espacio que sobra. La
                     fecha de pago no tiene columna: es la del encabezado. */}
-                <table className="w-full min-w-[1120px] table-fixed text-left text-xs">
+                <table
+                  className={`w-full table-fixed text-left text-xs ${admin ? 'min-w-[1236px]' : 'min-w-[1120px]'}`}
+                >
                   <colgroup>
                     {admin && <col className="w-[136px]" />}
                     <col className="w-[32px]" />
@@ -458,6 +469,7 @@ export default function ComisionesView() {
                     {admin && <col className="w-[124px]" />}
                     {admin && <col className="w-[116px]" />}
                     <col className="w-[136px]" />
+                    {admin && <col className="w-[116px]" />}
                     <col className="w-[100px]" />
                     {admin && <col className="w-[84px]" />}
                   </colgroup>
@@ -475,6 +487,7 @@ export default function ComisionesView() {
                         <th className="py-2 pr-3 text-right font-medium">Comisión total</th>
                       )}
                       <th className="py-2 pr-3 text-right font-medium">Comisión vendedor</th>
+                      {admin && <th className="py-2 pr-3 text-right font-medium">Ingreso admin</th>}
                       <th className="py-2 pr-3 text-center font-medium">Pago</th>
                       {admin && <th className="py-2 font-medium" />}
                     </tr>
@@ -521,6 +534,11 @@ export default function ComisionesView() {
                         <td className="py-2 pr-3 text-right font-semibold text-gold">
                           {formatMXN(c.comisionVendedor)}
                         </td>
+                        {admin && (
+                          <td className="py-2 pr-3 text-right font-semibold text-state-success">
+                            {formatMXN(c.netoAdmin)}
+                          </td>
+                        )}
                         <td className="py-2 pr-3 text-center">
                           <EstadoPago comision={c} admin={admin} onToggle={marcarPagoComision} />
                         </td>

@@ -6,7 +6,7 @@
 
 import { AUTO_TRANSITIONS, ROLES } from './constants.js';
 import { store } from './store/index.js';
-import { calcularFinanciamiento } from './cotizador.js';
+import { calcularFinanciamiento, precioServicio } from './cotizador.js';
 import {
   CONFIG_DEFAULT,
   calcularComision,
@@ -200,6 +200,7 @@ export async function updateClient(id, patch, actor = null) {
           esquemaId: comisionPrevia.esquemaId,
           numeroVenta: comisionPrevia.numeroVenta,
           tienePromotor: !!promotorNuevo,
+          comisionDinamo: comisionPrevia.comisionDinamo,
         });
         await store.patchComision(current.comisionId, {
           promotor: promotorNuevo,
@@ -505,7 +506,9 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
     enganche: values.enganche,
   });
   const promotor = cliente.promotorEncargado ?? '';
+  const comisionDinamo = values.comisionDinamo > 0 ? values.comisionDinamo : null;
   const com = calcularComision({
+    comisionDinamo,
     montoFinanciado: fin.montoFinanciado,
     esquemaId: values.esquemaId,
     numeroVenta,
@@ -521,7 +524,7 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
     moto: values.motoNombre,
     precioLista: moto.precio,
     incluyeServicio: !!values.incluyeServicio,
-    servicioPreventivo: values.incluyeServicio ? moto.servicio : 0,
+    servicioPreventivo: values.incluyeServicio ? precioServicio(moto) : 0,
     esquemaId: values.esquemaId,
     enganche: values.enganche,
     enganchePct: fin.enganchePct,
@@ -530,6 +533,7 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
     montoFinanciado: fin.montoFinanciado,
     tasa: com.tasa,
     comisionTotal: com.comisionTotal,
+    comisionDinamo,
     numeroVenta,
     nivelRacha: com.nivelRacha,
     porcentajeRacha: com.porcentajeRacha,
@@ -646,9 +650,13 @@ export async function actualizarFacturacion(comisionId, values, actor = null) {
           excluirId: comisionId,
         });
 
+  // Sin el campo (`undefined`) se conserva la cifra de Dinamo; `null` la quita.
+  const comisionDinamo =
+    values.comisionDinamo === undefined ? previa.comisionDinamo : values.comisionDinamo;
+
   const comision = construirComision({
     cliente,
-    values,
+    values: { ...values, comisionDinamo },
     config,
     numeroVenta,
     id: comisionId,
@@ -722,6 +730,7 @@ function patchesRenumerar(lista, claveMes) {
         esquemaId: c.esquemaId,
         numeroVenta,
         tienePromotor: !!c.promotor,
+        comisionDinamo: c.comisionDinamo,
       });
       patches.push({
         id: c.id,

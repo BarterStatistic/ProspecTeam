@@ -3,7 +3,7 @@ import { Search, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { MODELS, SCHEMES, SCHEME_IDS, motoPorNombre } from '../lib/motos.js';
-import { precioEfectivo, parcialidad, redondearPct } from '../lib/cotizador.js';
+import { precioEfectivo, precioServicio, parcialidad, redondearPct } from '../lib/cotizador.js';
 import { descargarCotizacionJPG } from '../lib/cotizacionImagen.js';
 import { formatMXN0, formatPct } from '../lib/format.js';
 import ResultadoCotizacion from '../components/cotizador/ResultadoCotizacion.jsx';
@@ -383,7 +383,7 @@ export default function CotizadorView() {
                     {!moto
                       ? 'Elige un modelo para ver el costo.'
                       : moto.servicio > 0
-                        ? `${incluyeServicio ? 'Incluido' : 'Disponible'}: +${formatMXN0(moto.servicio)}`
+                        ? `${incluyeServicio ? 'Incluido' : 'Disponible'}: +${formatMXN0(precioServicio(moto))}`
                         : 'Sin costo definido para este modelo.'}
                   </div>
                 </div>
