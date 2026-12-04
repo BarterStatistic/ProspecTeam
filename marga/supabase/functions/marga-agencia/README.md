@@ -17,6 +17,10 @@ el mensaje de Telegram ("✅ … desde Marga"). Si la fila ya no estaba pendient
 | `campana` | crear, no | GET `campana-decidir` |
 | `cuenta` | agregar, no | GET `investigador-cuenta` |
 | `comentario` | responder (texto), ignorar | POST `comentario-decidir` (responder publica en Facebook) |
+| `accion` | aprobar, rechazar | POST `bartersito-accion` (aprobar SE HACE en Marga: mover tarjeta, asignar vendedor o cita; tabla `bartersito_acciones`, sql/051) |
+
+Si una acción de Bartersito aprobada no se puede hacer (la tarjeta ya cambió, etc.), la fila queda `fallida` con
+`resultado.error` y la función contesta 409 «No se pudo hacer en Marga: …».
 
 Lógica pura y pruebas: `../_shared/agenciaLogic.js` y `agenciaLogic.test.js`.
 
@@ -25,6 +29,10 @@ Lógica pura y pruebas: `../_shared/agenciaLogic.js` y `agenciaLogic.test.js`.
 **Hecho el 2026-11-15** (con el visto bueno de Braulio): SQL aplicado y función desplegada (versión 1, `verify_jwt` falso).
 Probado sin sesión: 403 «Solo el administrador…», CORS de marga-6bb72.web.app, GET 405. Falta la prueba de punta a punta
 con la sesión del admin, que se hace con Marga publicada.
+
+**Acciones de Bartersito (2026-12-04): falta desplegar.** El cambio solo toca `_shared/agenciaLogic.js` (tipo `accion`),
+así que basta volver a desplegar la función con el paso 2. Opcional, para que la tarjeta desaparezca sola cuando se
+decide en Telegram: aplicar `supabase/marga_acciones_bartersito.sql` (sin él, la bandeja se actualiza al recargar).
 
 Para volver a desplegar:
 

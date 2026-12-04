@@ -16,6 +16,9 @@ describe('validarPedido', () => {
     expect(validarPedido({ tipo: 'idea', id: "1; DROP", accion: 'autorizar' }).error).toBeTruthy();
     expect(validarPedido({ tipo: 'comentario', id: "1_2'", accion: 'ignorar' }).error).toBeTruthy();
     expect(validarPedido(null).error).toBeTruthy();
+    expect(validarPedido({ tipo: 'accion', id: '12', accion: 'rechazar' }).pedido).toEqual({ tipo: 'accion', accion: 'rechazar', id: '12' });
+    expect(validarPedido({ tipo: 'accion', id: '12', accion: 'autorizar' }).error).toBeTruthy();
+    expect(validarPedido({ tipo: 'accion', id: 'x', accion: 'aprobar' }).error).toBeTruthy();
   });
 
   it('motivo solo de la lista; cambios exige texto; rechazar no', () => {
@@ -69,6 +72,12 @@ describe('armarLlamada: el mismo webhook que Telegram, con origen=marga', () => 
     expect(new URLSearchParams(m.body).get('texto')).toBe('Hola & bienvenido');
     expect(m.url).toBe(`${B}/comentario-decidir`);
   });
+  it('acción de Bartersito por POST a bartersito-accion con id, accion, t y origen', () => {
+    const a = armarLlamada({ tipo: 'accion', accion: 'aprobar', id: '12' }, { id: 12, token: TK }, B);
+    expect(a.url).toBe(`${B}/bartersito-accion`);
+    expect(a.method).toBe('POST');
+    expect(Object.fromEntries(new URLSearchParams(a.body))).toEqual({ id: '12', accion: 'aprobar', t: TK, origen: 'marga' });
+  });
 });
 
 describe('resultado y ya decidida', () => {
@@ -77,6 +86,11 @@ describe('resultado y ya decidida', () => {
     expect(resultado('idea', { estado: 'propuesta' }, { estado: 'propuesta' }).ok).toBe(false);
     expect(resultado('comentario', { estado: 'avisado' }, { estado: 'avisado', error: 'sin permiso' }).error).toMatch(/sin permiso/);
     expect(resultado('cuenta', { activa: null }, { activa: true, decidido_desde: 'marga' }).estado).toBe('agregada');
+    expect(resultado('accion', { estado: 'pendiente' }, { estado: 'ejecutada', decidido_desde: 'marga' })).toEqual({ ok: true, cambio: true, estado: 'ejecutada', desde: 'marga' });
+    expect(resultado('accion', { estado: 'pendiente' }, { estado: 'fallida', resultado: { error: 'La tarjeta ya está ahí.' } }))
+      .toEqual({ ok: false, cambio: true, estado: 'fallida', error: 'No se pudo hacer en Marga: La tarjeta ya está ahí.' });
+    expect(sigueSinDecidir('accion', { estado: 'pendiente' })).toBe(true);
+    expect(sigueSinDecidir('accion', { estado: 'caducada' })).toBe(false);
   });
   it('ya decidida dice desde dónde', () => {
     expect(yaDecidida('propuesta', { estado: 'aprobada', decidido_desde: 'telegram' })).toMatchObject({ cambio: false, yaDecidida: true, mensaje: 'Ya se decidió desde Telegram.' });

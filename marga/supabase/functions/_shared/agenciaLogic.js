@@ -5,6 +5,10 @@
 // por su cuenta. La Edge Function llama al MISMO webhook de n8n que el botón de Telegram, con
 // origen=marga; n8n llama a public.decidir_* (sql/043 del repo de la agencia), hace lo externo
 // (Meta, Productor, aprendizaje) y edita el mensaje de Telegram ("✅ … desde Marga").
+//
+// Acciones de Bartersito (Fase 3 del plan de Bartersito, 2026-12-04): mover tarjeta, asignar vendedor o
+// agendar cita en Marga. Igual que lo demás: Marga solo llama al webhook bartersito-accion con el token
+// de la fila y origen=marga; public.bartersito_accion_decidir (sql/051) la ejecuta una sola vez.
 
 export const WEBHOOK_BASE = 'https://chatwoot-n8n.zlpr6t.easypanel.host/webhook';
 export const SOLO_ADMIN = 'Solo el administrador puede decidir lo de la agencia.';
@@ -44,6 +48,10 @@ export const TIPOS = {
   comentario: {
     tabla: 'fb_comentarios', idCol: 'comment_id', columnas: 'comment_id, token, estado, error, decidido_desde',
     acciones: ['responder', 'ignorar'], pendientes: ['avisado'],
+  },
+  accion: {
+    tabla: 'bartersito_acciones', idCol: 'id', columnas: 'id, token, estado, resultado, decidido_desde',
+    acciones: ['aprobar', 'rechazar'], pendientes: ['pendiente'],
   },
 };
 
@@ -140,6 +148,7 @@ export function armarLlamada(pedido, fila, base = WEBHOOK_BASE) {
   if (pedido.texto) p.set('texto', pedido.texto);
   p.set('origen', 'marga');
   if (tipo === 'propuesta') return post('meta-ads-propuesta');
+  if (tipo === 'accion') return post('bartersito-accion');
   if (tipo === 'pieza' && (accion === 'cambios' || accion === 'rechazar')) return post('creativo-revision');
   return post('creativo-idea');
 }
@@ -152,6 +161,11 @@ export function resultado(tipo, antes, despues) {
   const estado = estadoDe(tipo, despues);
   const cambio = !!despues && estado !== estadoDe(tipo, antes);
   if (!despues) return { ok: false, error: 'Ya no existe.' };
+  // Una acción de Bartersito aprobada puede no poderse hacer (la tarjeta ya cambió, el vendedor ya no existe…)
+  if (cambio && tipo === 'accion' && estado === 'fallida') {
+    const motivo = despues.resultado?.error;
+    return { ok: false, cambio: true, estado, error: `No se pudo hacer en Marga${motivo ? `: ${motivo}` : '.'}` };
+  }
   if (cambio) return { ok: true, cambio: true, estado, desde: despues.decidido_desde ?? 'marga' };
   // Responder un comentario puede fallar en Meta: regresa a 'avisado' con el error
   if (tipo === 'comentario' && despues.error) return { ok: false, error: `Meta no aceptó la respuesta: ${despues.error}` };
