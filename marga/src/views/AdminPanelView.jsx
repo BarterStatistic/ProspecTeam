@@ -25,7 +25,7 @@ import { canViewAdminPanel, canViewPublicidad, canUsarBartersito } from '../lib/
 import { useUI } from '../context/UIContext.jsx';
 import { AUTO_TRANSITIONS, sellerColor, UNASSIGNED_COLOR } from '../lib/constants.js';
 import { fromDateInput, toDateInput, formatDate, formatDateTime, formatMXN } from '../lib/format.js';
-import { fechaPago, mesVenta, periodoPorClave, etiquetaMes } from '../lib/comisiones.js';
+import { mesVenta, periodoPorClave, etiquetaMes } from '../lib/comisiones.js';
 import {
   UNASSIGNED_KEY,
   sellerLabel,
@@ -41,8 +41,7 @@ import {
   cotizacionStats,
   startOfThisWeek,
   endOfThisWeek,
-  rangoPagos,
-  inRange,
+  dineroDelPeriodo,
 } from '../lib/analytics.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -177,8 +176,9 @@ export default function AdminPanelView() {
     teamUsernames,
     promotorUsernames,
   } = useData();
-  const [desde, setDesde] = useState(() => toDateInput(startOfThisWeek()));
-  const [hasta, setHasta] = useState(() => toDateInput(endOfThisWeek()));
+  // Abre en el mes de venta en curso, el mismo corte que la sección Comisiones.
+  const [desde, setDesde] = useState(() => toDateInput(quickRange('mes', configComisiones)[0]));
+  const [hasta, setHasta] = useState(() => toDateInput(quickRange('mes', configComisiones)[1]));
   // Empty selection means "todo el equipo".
   const [selected, setSelected] = useState([]);
   // '' significa "todos los promotores".
@@ -266,38 +266,17 @@ export default function AdminPanelView() {
     [cotizacionCounts],
   );
 
-  // KPIs de dinero: cuentan por fecha de PAGO derivada, no de facturación, así
-  // que "esta semana" muestra lo que sale esta semana, no lo que se facturó.
-  // Usan su propio rango (`rangoPagos`), no el `from`/`to` de las demás
-  // métricas: sin fecha final no se cortan en hoy, porque los pagos de lo ya
-  // facturado caen en el futuro.
-  // Respeta también el filtro de promotor, igual que el resto del panel: de lo
-  // contrario los KPIs se contradicen con la tabla y las gráficas.
-  const pagos = useMemo(
-    () => rangoPagos(fromDateInput(desde), fromDateInput(hasta)),
-    [desde, hasta],
-  );
-  const comisionesEnRango = useMemo(() => {
-    const activos = selected.length ? new Set(selected) : null;
-    return comisiones.filter((c) => {
-      if (activos && !activos.has(c.vendedor)) return false;
-      if (promotorSel && c.promotor !== promotorSel) return false;
-      const pago = fechaPago(c.fechaFacturacion, configComisiones);
-      return inRange(pago, pagos.from, pagos.to);
-    });
-  }, [comisiones, configComisiones, pagos, selected, promotorSel]);
-
+  // KPIs de dinero: ventas facturadas en el periodo, con los mismos filtros de
+  // vendedor y promotor que el resto del panel.
   const dinero = useMemo(
     () =>
-      comisionesEnRango.reduce(
-        (acc, c) => ({
-          ingreso: acc.ingreso + c.comisionTotal,
-          neto: acc.neto + c.netoAdmin,
-          financiado: acc.financiado + c.montoFinanciado,
-        }),
-        { ingreso: 0, neto: 0, financiado: 0 },
-      ),
-    [comisionesEnRango],
+      dineroDelPeriodo(comisiones, {
+        desde: fromDateInput(desde),
+        hasta: fromDateInput(hasta),
+        vendedores: selected,
+        promotor: promotorSel,
+      }),
+    [comisiones, desde, hasta, selected, promotorSel],
   );
 
   if (!canViewAdminPanel(role)) {
@@ -574,21 +553,21 @@ export default function AdminPanelView() {
               icon={Wallet}
               label="Ingreso total global"
               value={formatMXN(dinero.ingreso)}
-              hint="Comisiones con fecha de pago dentro del periodo"
+              hint="Comisiones de las ventas facturadas en el periodo"
               tone="gold"
             />
             <StatCard
               icon={TrendingUp}
               label="Neto admin"
               value={formatMXN(dinero.neto)}
-              hint="Total menos vendedor y promotor, por fecha de pago"
+              hint="Tu utilidad: total menos vendedor y promotor"
               tone="success"
             />
             <StatCard
               icon={Banknote}
               label="Total monto financiado"
               value={formatMXN(dinero.financiado)}
-              hint={`${comisionesEnRango.length} pago${comisionesEnRango.length === 1 ? '' : 's'} dentro del periodo`}
+              hint={`${dinero.ventas} venta${dinero.ventas === 1 ? '' : 's'} facturada${dinero.ventas === 1 ? '' : 's'}`}
             />
         </KpiGroup>
 

@@ -1,5 +1,5 @@
 import { Calendar, Check, Download } from 'lucide-react';
-import { precioEfectivo } from '../../lib/cotizador.js';
+import { precioEfectivo, precioServicio } from '../../lib/cotizador.js';
 import { formatMXN, formatMXN0, formatPct as pct } from '../../lib/format.js';
 
 /**
@@ -78,7 +78,7 @@ export default function ResultadoCotizacion({
     ...(moto.promo?.soloContado
       ? [{ l: `${moto.promo.etiqueta} −${moto.promo.pct}% solo contado`, v: formatMXN(Math.round(moto.precio * (1 - moto.promo.pct / 100))), cls: 'text-gold-light' }]
       : []),
-    ...(conServicio ? [{ l: 'Precio Paquete', v: formatMXN(precio), svc: moto.servicio }] : []),
+    ...(conServicio ? [{ l: 'Precio Paquete', v: formatMXN(precio), svc: precioServicio(moto) }] : []),
     { l: 'Enganche', v: pct(dp), cls: 'text-sky2-light' },
     { l: 'Monto Enganche', v: formatMXN(enganche), cls: 'text-gold-light' },
     { l: 'A Financiar', v: formatMXN(montoACredito) },

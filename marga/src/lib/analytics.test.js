@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   startOfThisWeek,
   endOfThisWeek,
-  rangoPagos,
+  rangoDinero,
+  dineroDelPeriodo,
   cotizacionStats,
   presentSellers,
   sellerStats,
@@ -80,24 +81,24 @@ describe('endOfThisWeek', () => {
   });
 });
 
-describe('rangoPagos', () => {
+describe('rangoDinero', () => {
   const DAY = 86_400_000;
 
   it('incluye completo el día final elegido', () => {
-    expect(rangoPagos(at(2026, 9, 21), at(2026, 9, 27))).toEqual({
+    expect(rangoDinero(at(2026, 9, 21), at(2026, 9, 27))).toEqual({
       from: at(2026, 9, 21),
       to: at(2026, 9, 27) + DAY - 1,
     });
   });
 
   it('sin fecha final no corta en hoy: los pagos futuros cuentan', () => {
-    const { from, to } = rangoPagos(at(2026, 9, 21), null);
+    const { from, to } = rangoDinero(at(2026, 9, 21), null);
     expect(from).toBe(at(2026, 9, 21));
     expect(to).toBeNull();
   });
 
   it('sin fecha inicial no pone límite inferior', () => {
-    expect(rangoPagos(null, null)).toEqual({ from: null, to: null });
+    expect(rangoDinero(null, null)).toEqual({ from: null, to: null });
   });
 });
 
@@ -134,5 +135,27 @@ describe('sellerStats: citas de Alex, confirmadas y asistencia', () => {
     expect(t.citasConfirmadas).toBe(1);
     expect(t.citasAsistieron).toBe(2);
     expect(t.citasNoAsistieron).toBe(1);
+  });
+});
+
+describe('dineroDelPeriodo', () => {
+  const d = (dia, mes = 11, h = 0) => new Date(2026, mes - 1, dia, h).getTime();
+  const com = (dia, extra = {}) => ({
+    vendedor: 'ana', promotor: '', fechaFacturacion: d(dia, 11, 22),
+    comisionTotal: 1000, netoAdmin: 800, montoFinanciado: 25000, ...extra,
+  });
+
+  it('cuenta las ventas facturadas en el periodo, aunque se paguen después', () => {
+    // Facturadas el 25 y el 30 (se pagan en diciembre); la del 1 dic queda fuera.
+    const lista = [com(25), com(30), { ...com(1), fechaFacturacion: d(1, 12) }];
+    expect(dineroDelPeriodo(lista, { desde: d(4), hasta: d(30) })).toEqual({
+      ingreso: 2000, neto: 1600, financiado: 50000, ventas: 2,
+    });
+  });
+
+  it('respeta los filtros de vendedor y promotor', () => {
+    const lista = [com(25), com(25, { vendedor: 'beto' }), com(25, { promotor: 'caro' })];
+    expect(dineroDelPeriodo(lista, { desde: null, hasta: null, vendedores: ['ana'] }).ventas).toBe(2);
+    expect(dineroDelPeriodo(lista, { desde: null, hasta: null, promotor: 'caro' }).ventas).toBe(1);
   });
 });

@@ -9,7 +9,7 @@
 // `tarjetaCotizacionHTML` es pura (sin DOM) para poder probarla; la descarga
 // en sí vive en `descargarCotizacionJPG`.
 
-import { precioEfectivo } from './cotizador.js';
+import { precioEfectivo, precioServicio } from './cotizador.js';
 import { formatMXN as mxn, formatMXN0 as mxn0, formatPct as pct } from './format.js';
 import { saveBlob } from './saveFile.js';
 
@@ -61,7 +61,7 @@ export function tarjetaCotizacionHTML({
   fecha,
 }) {
   const listPrice = moto.precio;
-  const svcPrice = moto.servicio || 0;
+  const svcPrice = moto.servicio ? precioServicio(moto) : 0;
   const price = precioEfectivo(moto, incluyeServicio);
   const downAmt = price * (enganchePct / 100);
   const fin = price - downAmt;
