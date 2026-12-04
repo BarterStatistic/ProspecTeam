@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { LayoutGrid, LogOut, Bot } from 'lucide-react';
+import { LayoutGrid, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import { ROLE_LABELS, userColor } from '../../lib/constants.js';
@@ -8,6 +8,7 @@ import Avatar from '../ui/Avatar.jsx';
 import BackupMenu from './BackupMenu.jsx';
 import { destinosDe, destinosDeBarra } from './navegacion.js';
 import { useBadges } from './useBadges.js';
+import { MargaMini } from '../bartersito/MargaOrbe.jsx';
 
 const TAB =
   'relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold transition';
@@ -127,8 +128,8 @@ export default function BottomBar({
                     onClick={onOpenBartersito}
                     className="flex flex-col items-center gap-1.5 rounded-[13px] bg-navy-700 px-1.5 py-3.5 text-center text-xs font-medium text-ink-muted"
                   >
-                    <Bot size={22} className="text-sky2" />
-                    Bartersito
+                    <MargaMini size={24} />
+                    Marga
                   </button>
                 )}
               </div>
