@@ -2,7 +2,8 @@
 // configuración, devuelve números. No toca React, el store ni Date.now().
 //
 // Fórmula, de arriba hacia abajo:
-//   comisionTotal    = montoFinanciado × (0.03 motoxpress | 0.04 resto)
+//   comisionTotal    = montoFinanciado × (0.03 motoxpress | 0.04 resto),
+//                      o la cifra de Dinamo capturada al facturar
 //   comisionVendedor = comisionTotal × racha(numeroVenta) × 0.9575
 //   comisionPromotor = comisionTotal × 0.10 × 0.9575, o 0 si nadie está asignado
 //   netoAdmin        = comisionTotal − comisionVendedor − comisionPromotor
@@ -49,15 +50,19 @@ export function porcentajeRacha(numeroVenta) {
   return NIVELES_RACHA[nivelRacha(numeroVenta) - 1];
 }
 
-/** Desglose completo de una comisión. */
+/**
+ * Desglose completo de una comisión. `comisionDinamo` es la comisión total que
+ * marca el sistema de Dinamo: si viene, manda sobre monto financiado × tasa.
+ */
 export function calcularComision({
   montoFinanciado,
   esquemaId,
   numeroVenta,
   tienePromotor,
+  comisionDinamo = null,
 }) {
   const tasa = tasaPara(esquemaId);
-  const comisionTotal = montoFinanciado * tasa;
+  const comisionTotal = comisionDinamo > 0 ? comisionDinamo : montoFinanciado * tasa;
   const nivel = nivelRacha(numeroVenta);
   const pct = NIVELES_RACHA[nivel - 1];
   const comisionVendedor = comisionTotal * pct * DESCUENTO;

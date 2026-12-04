@@ -64,16 +64,39 @@ export function endOfThisWeek(now = Date.now()) {
 }
 
 /**
- * Límites para los KPIs de dinero, que filtran por fecha de PAGO. A diferencia
- * de `resolveRange`, no se derivan de los datos ni se cortan en "hoy": sin
- * fecha final, cuentan también los pagos futuros. `null` = sin límite
- * (mismo contrato que `inRange`). `hasta` incluye el día completo.
+ * Límites para los KPIs de dinero. A diferencia de `resolveRange`, no se derivan
+ * de los datos ni se cortan en "hoy". `null` = sin límite (mismo contrato que
+ * `inRange`). `hasta` incluye el día completo.
  */
-export function rangoPagos(desde, hasta) {
+export function rangoDinero(desde, hasta) {
   return {
     from: desde ?? null,
     to: hasta != null ? hasta + (DAY - 1) : null,
   };
+}
+
+/**
+ * Ganancia (comisión total), utilidad (neto admin) y monto financiado de las
+ * ventas FACTURADAS en el periodo, sin importar cuándo se paguen: así una venta
+ * de hoy se ve hoy, igual que en la sección Comisiones.
+ */
+export function dineroDelPeriodo(comisiones, { desde, hasta, vendedores = [], promotor = '' }) {
+  const { from, to } = rangoDinero(desde, hasta);
+  const activos = vendedores.length ? new Set(vendedores) : null;
+  return (comisiones ?? []).reduce(
+    (acc, c) => {
+      if (activos && !activos.has(c.vendedor)) return acc;
+      if (promotor && c.promotor !== promotor) return acc;
+      if (!inRange(c.fechaFacturacion, from, to)) return acc;
+      return {
+        ingreso: acc.ingreso + c.comisionTotal,
+        neto: acc.neto + c.netoAdmin,
+        financiado: acc.financiado + c.montoFinanciado,
+        ventas: acc.ventas + 1,
+      };
+    },
+    { ingreso: 0, neto: 0, financiado: 0, ventas: 0 },
+  );
 }
 
 function startOfMonth(ts) {

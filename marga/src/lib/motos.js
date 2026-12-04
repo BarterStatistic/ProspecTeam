@@ -100,6 +100,9 @@ export const SCHEME_IDS = [
 
 let byName = new Map(MODELS.map((m) => [m.nombre, m]));
 
+/** % de descuento al servicio preventivo mientras hay promoción (Buen Fin). */
+export const DESC_SERVICIO_PROMO = 15;
+
 /**
  * Copia un catálogo con la forma de catalogo() (ya validado) sobre MODELS y
  * SCHEMES, en el mismo objeto, para que los módulos que ya los importaron vean
@@ -113,12 +116,15 @@ export function aplicarCatalogo(cat) {
   // solas al desactivar la promoción. El descuento baja el precio de lista;
   // las de "solo contado" solo se indican, el crédito se cotiza a lista.
   const promos = cat.promos && typeof cat.promos === 'object' ? cat.promos : {};
+  // Con cualquier promoción vigente, el servicio preventivo lleva su propio
+  // descuento en todas las motos, tengan o no descuento ellas.
+  const extra = Object.keys(promos).length > 0 ? { descServicio: DESC_SERVICIO_PROMO } : {};
   MODELS.splice(0, MODELS.length, ...cat.modelos.map(([nombre, precio, servicio]) => {
     const p = promos[nombre];
-    if (!p || !(p.pct > 0)) return { nombre, precio, servicio };
+    if (!p || !(p.pct > 0)) return { nombre, precio, servicio, ...extra };
     const promo = { pct: p.pct, etiqueta: p.etiqueta || 'Promoción', soloContado: !!p.solo_contado };
-    if (promo.soloContado) return { nombre, precio, servicio, promo };
-    return { nombre, precio: Math.round(precio * (1 - p.pct / 100)), precioLista: precio, servicio, promo };
+    if (promo.soloContado) return { nombre, precio, servicio, promo, ...extra };
+    return { nombre, precio: Math.round(precio * (1 - p.pct / 100)), precioLista: precio, servicio, promo, ...extra };
   }));
   for (const id of SCHEME_IDS) {
     const e = cat.esquemas[id];

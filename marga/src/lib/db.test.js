@@ -673,3 +673,37 @@ describe('reasignarVendedor y sustituirCliente', () => {
     expect(store.getClients()[0].createdBy).toBe('Alejandro');
   });
 });
+
+describe('comisión total según Dinamo', () => {
+  const conDinamo = (extra = {}) => facturacion(at(2026, 9, 20), { comisionDinamo: 5393.7, ...extra });
+  const importes = (c) => [c.comisionTotal, c.comisionVendedor, c.comisionPromotor, c.netoAdmin].map((n) => Math.round(n * 100) / 100);
+
+  it('manda sobre el cálculo, y vendedor, promotor y neto salen de ella', async () => {
+    const cliente = await sembrarCliente({ promotorEncargado: 'promo_x' });
+    const c = await db.registrarFacturacion(cliente.id, conDinamo({ numeroVenta: 4 }), ADMIN);
+    expect(c.comisionDinamo).toBe(5393.7);
+    expect(importes(c)).toEqual([5393.7, 1549.34, 516.45, 3327.91]);
+  });
+
+  it('se conserva al editar sin mandarla y se quita al mandarla vacía', async () => {
+    const cliente = await sembrarCliente();
+    const c = await db.registrarFacturacion(cliente.id, conDinamo(), ADMIN);
+    const editada = await db.actualizarFacturacion(c.id, facturacion(at(2026, 9, 21)), ADMIN);
+    expect(editada.comisionTotal).toBe(5393.7);
+    const sin = await db.actualizarFacturacion(c.id, conDinamo({ comisionDinamo: null }), ADMIN);
+    expect(sin.comisionDinamo).toBeNull();
+    expect(sin.comisionTotal).toBeCloseTo(sin.montoFinanciado * sin.tasa, 6);
+  });
+
+  it('sigue mandando al renumerar la racha', async () => {
+    const a = await sembrarCliente({ firstName: 'A' });
+    const b = await sembrarCliente({ firstName: 'B' });
+    const ca = await db.registrarFacturacion(a.id, facturacion(at(2026, 9, 5)), ADMIN);
+    await db.registrarFacturacion(b.id, conDinamo(), ADMIN);
+    await db.eliminarComision(ca.id);
+    await db.renumerarMes('2026-09');
+    const [c] = comisionesDe(b.id);
+    expect(c.numeroVenta).toBe(1);
+    expect(c.comisionVendedor).toBeCloseTo(5393.7 * 0.15 * 0.9575, 6);
+  });
+});

@@ -7,9 +7,24 @@
 
 import { SCHEMES, motoPorNombre } from './motos.js';
 
-/** Precio de lista más el servicio preventivo cuando va incluido. */
+const aCentavos = (monto) => Math.round(monto * 100) / 100;
+
+/**
+ * Precio de la moto, más el servicio preventivo cuando va incluido. Durante una
+ * promoción el servicio lleva su descuento (`descServicio`), aparte del que
+ * tenga la moto. Con paquete, la moto descontada no se redondea al peso, para
+ * dar la misma cifra que Dinamo.
+ */
 export function precioEfectivo(moto, incluyeServicio) {
-  return moto.precio + (incluyeServicio ? moto.servicio : 0);
+  if (!incluyeServicio) return moto.precio;
+  // `precioLista` solo existe cuando el descuento aplica a crédito (motos.js).
+  const base = moto.precioLista ? moto.precioLista * (1 - moto.promo.pct / 100) : moto.precio;
+  return aCentavos(base + moto.servicio * (1 - (moto.descServicio ?? 0) / 100));
+}
+
+/** Lo que el servicio preventivo le suma al precio, ya con descuento. */
+export function precioServicio(moto) {
+  return aCentavos(precioEfectivo(moto, true) - moto.precio);
 }
 
 function esquemaPara(esquemaId) {

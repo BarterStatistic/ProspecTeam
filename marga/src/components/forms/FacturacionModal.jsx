@@ -60,6 +60,8 @@ export default function FacturacionModal({ cliente, onClose }) {
   const [motoNombre, setMotoNombre] = useState('');
   const [esquemaId, setEsquemaId] = useState('');
   const [guardando, setGuardando] = useState(false);
+  // Comisión total que marca Dinamo. Vacía = la calcula Marga.
+  const [comisionDinamo, setComisionDinamo] = useState('');
   const [error, setError] = useState('');
   // El enganche llega vacío al registrar una facturación nueva: sin esto, la
   // vista previa marca "Captura el enganche en pesos." en rojo desde antes de
@@ -86,6 +88,7 @@ export default function FacturacionModal({ cliente, onClose }) {
     setGuardando(false);
     setEngancheTocado(false);
     setNumeroVentaManual('');
+    setComisionDinamo(comisionPrevia?.comisionDinamo ? String(comisionPrevia.comisionDinamo) : '');
   }, [cliente, comisionPrevia]);
 
   const fechaFacturacion = useMemo(() => {
@@ -136,7 +139,12 @@ export default function FacturacionModal({ cliente, onClose }) {
         numeroVentaManual !== '' && Number.isInteger(manual) && manual > 0
           ? manual
           : numeroVentaAuto;
+      const dinamo = Number(comisionDinamo);
+      if (comisionDinamo !== '' && !(dinamo > 0)) {
+        return { error: 'La comisión de Dinamo debe ser mayor a cero, o déjala vacía.' };
+      }
       const com = calcularComision({
+        comisionDinamo: dinamo,
         montoFinanciado: fin.montoFinanciado,
         esquemaId,
         numeroVenta,
@@ -160,6 +168,7 @@ export default function FacturacionModal({ cliente, onClose }) {
     incluyeServicio,
     fechaFacturacion,
     numeroVentaManual,
+    comisionDinamo,
     cliente,
     comisiones,
     comisionPrevia,
@@ -179,6 +188,7 @@ export default function FacturacionModal({ cliente, onClose }) {
       incluyeServicio,
       motoNombre,
       esquemaId,
+      comisionDinamo: comisionDinamo === '' ? null : Number(comisionDinamo),
       // Solo viaja cuando el punto de racha fue corregido a mano; en blanco,
       // `db.js` sigue calculándolo automáticamente.
       numeroVenta: preview.numeroVenta !== preview.numeroVentaAuto ? preview.numeroVenta : undefined,
@@ -256,7 +266,7 @@ export default function FacturacionModal({ cliente, onClose }) {
           label="Enganche (pesos)"
           type="number"
           min="0"
-          step="1"
+          step="0.01"
           required
           value={enganche}
           onChange={(e) => {
@@ -272,6 +282,22 @@ export default function FacturacionModal({ cliente, onClose }) {
           onChange={setIncluyeServicio}
           label="Incluye servicio preventivo"
         />
+
+        <div>
+          <Input
+            label="Comisión total según Dinamo (pesos)"
+            type="number"
+            min="0"
+            step="0.01"
+            value={comisionDinamo}
+            onChange={(e) => setComisionDinamo(e.target.value)}
+            placeholder="Vacío: la calcula Marga"
+          />
+          <p className="mt-1 text-xs text-ink-faint">
+            Si la capturas, esta cifra manda: de ella salen la comisión del vendedor, la del
+            promotor y el neto admin.
+          </p>
+        </div>
 
         <div>
           <Input
