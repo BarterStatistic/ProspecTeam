@@ -115,11 +115,11 @@ const DEMO = {
  */
 export async function preguntarBartersito(texto, { role, modo, store }) {
   if (!canUsarBartersito(role)) {
-    throw new Error('Solo el administrador puede hablar con Bartersito.');
+    throw new Error('Solo el administrador puede hablar con Marga.');
   }
   if (modo === 'demo') {
     await new Promise((r) => setTimeout(r, 450));
-    return normalizarRespuesta(DEMO[texto] ?? { texto: 'Esto es el modo demo: aquí contestaría Bartersito con datos en vivo.' });
+    return normalizarRespuesta(DEMO[String(texto).replace(/\s*\[voz\]$/i, '')] ?? { texto: 'Esto es el modo demo: aquí contestaría Marga con datos en vivo.' });
   }
   if (typeof store?.bartersito !== 'function') return { texto: SIN_CONEXION };
   try {

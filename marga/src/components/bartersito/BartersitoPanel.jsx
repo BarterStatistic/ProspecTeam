@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Maximize2, Mic, MicOff, Minimize2, Send, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { AudioLines, Maximize2, Mic, MicOff, Minimize2, Send, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import { store, storeMode } from '../../lib/store/index.js';
@@ -13,6 +13,8 @@ import { cargarBandeja, CLASE_ACCION, contarPendientes } from '../../lib/agencia
 import { sinAtender } from '../../lib/seguimiento.js';
 import { callar, dictar, leer, puedeDictar, puedeLeer } from '../../lib/voz.js';
 import Bloques, { Grafica, Visor } from './Bloques.jsx';
+import ConversacionVoz from './ConversacionVoz.jsx';
+import { MargaMini } from './MargaOrbe.jsx';
 
 const LEER_CLAVE = 'marga.bartersito.leer';
 
@@ -30,7 +32,8 @@ function Texto({ texto }) {
 const hora = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }) : '');
 
 /**
- * Chat con Bartersito. Solo para el administrador: AppShell no lo monta para otros roles y aquí se
+ * Marga, la asistente (por dentro es Bartersito, el mismo agente de Telegram, con las mismas
+ * herramientas). Solo para el administrador: AppShell no lo monta para otros roles y aquí se
  * vuelve a comprobar por si alguien lo reutiliza.
  *
  * Dos tamaños:
@@ -39,11 +42,15 @@ const hora = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: 'num
  *   cifras, gráficas, imágenes, resúmenes y entregables, deja decidir con botones dentro de la
  *   plática, se puede dictar y escuchar, y avisa en vivo cuando Bartersito propone algo nuevo.
  *   Las acciones siguen la regla de siempre: nada se hace sin el «sí» de Braulio.
+ * - Conversación por voz (botón de ondas): manos libres, con el orbe de Marga. Hablas, contesta en
+ *   voz alta corto y vuelve a escucharte sola (ConversacionVoz.jsx). El chat conserva su modo de
+ *   audio de siempre: dictar y leer en voz alta.
  */
 export default function BartersitoPanel({ open, onClose }) {
   const { role } = useAuth();
   const { clients } = useData();
   const [amplio, setAmplio] = useState(false);
+  const [voz, setVoz] = useState(false); // conversación por voz manos libres
   const [mensajes, setMensajes] = useState(() => {
     const guardados = cargarConversacion();
     return guardados.length ? guardados : [{ de: 'bot', texto: SALUDO, efimero: true }];
@@ -72,14 +79,15 @@ export default function BartersitoPanel({ open, onClose }) {
   }, [open, mensajes, esperando, amplio]);
 
   useEffect(() => {
-    if (open && window.innerWidth >= 768) inputRef.current?.focus();
-  }, [open, amplio]);
+    if (open && !voz && window.innerWidth >= 768) inputRef.current?.focus();
+  }, [open, amplio, voz]);
 
   // Al cerrar: deja de escuchar y de hablar.
   useEffect(() => {
     if (!open) {
       detenerRef.current?.();
       callar();
+      setVoz(false);
     }
   }, [open]);
 
@@ -191,6 +199,15 @@ export default function BartersitoPanel({ open, onClose }) {
     if (!nuevo) callar();
   }
 
+  function platicarPorVoz() {
+    detenerRef.current?.();
+    callar();
+    setAmplio(true);
+    setVoz(true);
+  }
+
+  const agregarMensaje = useCallback((m) => setMensajes((lista) => [...lista, m]), []);
+
   function nuevaPlatica() {
     borrarConversacion();
     callar();
@@ -220,27 +237,36 @@ export default function BartersitoPanel({ open, onClose }) {
   return (
     <aside
       role="dialog"
-      aria-label={amplio ? 'Conversación con Bartersito' : 'Chat con Bartersito'}
+      aria-label={voz ? 'Conversación por voz con Marga' : amplio ? 'Conversación con Marga' : 'Chat con Marga'}
       className={`m-panel-in fixed inset-y-0 right-0 z-[45] flex w-full flex-col border-white/[0.08] bg-navy-800 shadow-card ${
         amplio ? 'md:left-0' : 'md:w-[380px] md:border-l'
       }`}
     >
       <header className="flex items-center gap-1.5 border-b border-white/[0.08] py-3 pl-3.5 pr-2">
-        <span className={`mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-700 text-sky2 ${esperando ? 'animate-pulse' : ''}`}>
-          <Bot size={17} />
-        </span>
+        <MargaMini size={30} activo={esperando} className="mr-1" />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink">{amplio ? 'Bartersito · conversación' : 'Bartersito'}</p>
+          <p className="font-semibold text-ink">{voz ? 'Marga · por voz' : amplio ? 'Marga · conversación' : 'Marga'}</p>
           <p className="truncate text-[11.5px] text-ink-faint">
-            {esperando ? 'Pensando… (consulta la base y Meta, puede tardar)' : escuchando ? 'Te escucho…' : 'Solo administrador · el mismo de Telegram'}
+            {voz
+              ? 'Habla con naturalidad: te escucha sola'
+              : esperando
+                ? 'Pensando… (consulta la base y Meta, puede tardar)'
+                : escuchando
+                  ? 'Te escucho…'
+                  : 'Tu asistente · la misma de Telegram'}
           </p>
         </div>
-        {amplio && (
-          <button onClick={nuevaPlatica} aria-label="Nueva plática" title="Borrar la plática de esta pantalla (Bartersito conserva su memoria)" className={boton}>
+        {dictable && !voz && (
+          <button onClick={platicarPorVoz} aria-label="Conversación por voz" title="Platicar por voz, manos libres" className={`${boton} text-sky2`}>
+            <AudioLines size={18} />
+          </button>
+        )}
+        {amplio && !voz && (
+          <button onClick={nuevaPlatica} aria-label="Nueva plática" title="Borrar la plática de esta pantalla (Marga conserva su memoria)" className={boton}>
             <Trash2 size={17} />
           </button>
         )}
-        {lectura && (
+        {lectura && !voz && (
           <button
             onClick={alternarVoz}
             aria-label={leerEnVoz ? 'No leer en voz alta' : 'Leer respuestas en voz alta'}
@@ -252,7 +278,10 @@ export default function BartersitoPanel({ open, onClose }) {
           </button>
         )}
         <button
-          onClick={() => setAmplio((v) => !v)}
+          onClick={() => {
+            setVoz(false);
+            setAmplio((v) => !v);
+          }}
           aria-label={amplio ? 'Modo rápido' : 'Modo conversación'}
           title={amplio ? 'Volver al panel' : 'Modo conversación'}
           className={boton}
@@ -264,6 +293,10 @@ export default function BartersitoPanel({ open, onClose }) {
         </button>
       </header>
 
+      {voz ? (
+        <ConversacionVoz role={role} onMensaje={agregarMensaje} onAmpliar={setImagen} onDecidida={alDecidir} onSalir={() => setVoz(false)} />
+      ) : (
+      <>
       <div className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
         <div className={`mx-auto flex flex-col gap-2 p-3.5 ${amplio ? 'max-w-3xl md:py-6' : ''}`}>
           {mensajes.map((m, i) =>
@@ -291,7 +324,7 @@ export default function BartersitoPanel({ open, onClose }) {
             ),
           )}
           {esperando && (
-            <div className="flex items-center gap-1 self-start rounded-[14px] bg-navy-700 px-3 py-2.5" aria-label="Bartersito está escribiendo">
+            <div className="flex items-center gap-1 self-start rounded-[14px] bg-navy-700 px-3 py-2.5" aria-label="Marga está escribiendo">
               {[0, 1, 2].map((n) => (
                 <span key={n} className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-faint" style={{ animationDelay: `${n * 120}ms` }} />
               ))}
@@ -343,7 +376,7 @@ export default function BartersitoPanel({ open, onClose }) {
             ref={inputRef}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder={amplio ? 'Platícale: pídele datos, tablas, imágenes o que haga algo…' : 'Escríbele a Bartersito…'}
+            placeholder={amplio ? 'Platícale: pídele datos, tablas, imágenes o que haga algo…' : 'Escríbele a Marga…'}
             aria-label="Mensaje"
             autoComplete="off"
             className="h-11 min-w-0 flex-1 rounded-[11px] border border-white/[0.08] bg-navy-900 px-3 text-base text-ink outline-none placeholder:text-ink-faint focus:border-sky2"
@@ -358,6 +391,8 @@ export default function BartersitoPanel({ open, onClose }) {
           </button>
         </form>
       </div>
+      </>
+      )}
       <Visor imagen={imagen} onClose={() => setImagen(null)} />
     </aside>
   );

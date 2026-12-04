@@ -106,7 +106,7 @@ function Imagen({ url, abrir, pie, onAmpliar }) {
   return (
     <figure className="mt-2">
       <button onClick={() => onAmpliar?.({ url, abrir, pie })} className="group relative block overflow-hidden rounded-lg border border-white/[0.08]" aria-label={`Ampliar ${pie || 'imagen'}`}>
-        <img src={url} alt={pie || 'Imagen de Bartersito'} loading="lazy" referrerPolicy="no-referrer" onError={() => setFallo(true)} className="max-h-72 w-auto max-w-full object-contain" />
+        <img src={url} alt={pie || 'Imagen de Marga'} loading="lazy" referrerPolicy="no-referrer" onError={() => setFallo(true)} className="max-h-72 w-auto max-w-full object-contain" />
         <span className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-md bg-navy-900/80 text-ink opacity-0 transition group-hover:opacity-100">
           <Maximize2 size={14} />
         </span>

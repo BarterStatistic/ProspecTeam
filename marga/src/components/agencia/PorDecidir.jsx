@@ -46,10 +46,10 @@ const CONFIRMAR = {
   'comentario:responder': { titulo: 'Responder en Facebook', boton: 'Responder', variante: 'sky', campo: 'texto_req', nota: 'Se publica como respuesta de la página de Dinamo.' },
   'comentario:ignorar': { titulo: 'Ignorar comentario', boton: 'Sí, ignorar', variante: 'outline', nota: 'No se responde nada.' },
   'accion:aprobar': {
-    titulo: 'Aprobar acción de Bartersito', boton: 'Sí, hacerlo en Marga', variante: 'gold',
+    titulo: 'Aprobar acción de Marga', boton: 'Sí, hacerlo en Marga', variante: 'gold',
     nota: 'Se hace en Marga de inmediato y una sola vez. Si la tarjeta cambió desde que se propuso, no se hace y te digo por qué.',
   },
-  'accion:rechazar': { titulo: 'Rechazar acción de Bartersito', boton: 'No hacerlo', variante: 'danger', nota: 'No se cambia nada en Marga.' },
+  'accion:rechazar': { titulo: 'Rechazar acción de Marga', boton: 'No hacerlo', variante: 'danger', nota: 'No se cambia nada en Marga.' },
 };
 
 function Grupo({ icon: Icon, titulo, items, children }) {
@@ -254,7 +254,7 @@ export default function PorDecidir({ modo, store }) {
         </p>
       )}
 
-      <Grupo icon={Bot} titulo="Acciones que propone Bartersito" items={d.acciones}>
+      <Grupo icon={Bot} titulo="Acciones que propone Marga" items={d.acciones}>
         {d.acciones.map((a) => (
           <Tarjeta
             key={a.id}

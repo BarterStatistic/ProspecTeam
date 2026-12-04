@@ -56,7 +56,7 @@ export default function ShortcutsModal({ open, onClose }) {
         ))}
       </Grupo>
       <Grupo titulo="General">
-        {canUsarBartersito(role) && <Fila teclas={['B']}>Hablar con Bartersito</Fila>}
+        {canUsarBartersito(role) && <Fila teclas={['B']}>Hablar con Marga</Fila>}
         <Fila teclas={['?']}>Ver estos atajos</Fila>
         <Fila teclas={['Esc']}>Cerrar la ventana abierta</Fila>
       </Grupo>

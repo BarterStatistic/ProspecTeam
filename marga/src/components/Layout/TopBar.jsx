@@ -1,4 +1,4 @@
-import { Search, Plus, Bot } from 'lucide-react';
+import { Search, Plus } from 'lucide-react';
 import { VIEW_META } from '../../lib/constants.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useUI } from '../../context/UIContext.jsx';
@@ -6,6 +6,7 @@ import { canAddClient, canUsarBartersito } from '../../lib/permissions.js';
 import Button from '../ui/Button.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import BackupMenu from './BackupMenu.jsx';
+import { MargaMini } from '../bartersito/MargaOrbe.jsx';
 
 export default function TopBar({ section, onOpenSearch }) {
   const { role } = useAuth();
@@ -34,11 +35,11 @@ export default function TopBar({ section, onOpenSearch }) {
       {canUsarBartersito(role) && (
         <button
           onClick={openBartersito}
-          aria-label="Hablar con Bartersito"
-          title="Hablar con Bartersito (tecla B)"
+          aria-label="Hablar con Marga"
+          title="Hablar con Marga (tecla B)"
           className="hidden h-[38px] w-[38px] place-items-center rounded-[10px] text-ink-muted transition hover:bg-navy-700 hover:text-ink md:grid"
         >
-          <Bot size={20} />
+          <MargaMini size={22} />
         </button>
       )}
 

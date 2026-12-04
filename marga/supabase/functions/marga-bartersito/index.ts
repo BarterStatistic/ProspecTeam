@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const url = Deno.env.get('BARTERSITO_WEBHOOK_URL');
     const secreto = Deno.env.get('BARTERSITO_WEBHOOK_SECRET');
     if (!url || !secreto) {
-      return json({ error: 'Bartersito todavía no está conectado a Marga.', sinConectar: true }, 503, cors);
+      return json({ error: 'La asistente todavía no está conectada a Marga.', sinConectar: true }, 503, cors);
     }
 
     // El agente puede tardar (consulta la base y Meta): hasta 100 segundos.
@@ -66,16 +66,16 @@ Deno.serve(async (req) => {
     });
     if (!respuesta.ok) {
       console.error('marga-bartersito: n8n respondió', respuesta.status);
-      return json({ error: 'Bartersito no pudo contestar. Intenta de nuevo.' }, 502, cors);
+      return json({ error: 'Marga no pudo contestar. Intenta de nuevo.' }, 502, cors);
     }
     const salida = normalizarRespuesta(await respuesta.json().catch(() => null));
-    if (!salida) return json({ error: 'Bartersito contestó vacío. Intenta de nuevo.' }, 502, cors);
+    if (!salida) return json({ error: 'Marga no contestó nada. Intenta de nuevo.' }, 502, cors);
     return json(salida, 200, cors);
   } catch (err) {
     const tardo = err instanceof DOMException && err.name === 'TimeoutError';
     console.error('marga-bartersito', err);
     return json(
-      { error: tardo ? 'Bartersito tardó demasiado. Intenta con una pregunta más corta.' : 'Error interno.' },
+      { error: tardo ? 'Marga tardó demasiado. Intenta con una pregunta más corta.' : 'Error interno.' },
       tardo ? 504 : 500,
       cors,
     );

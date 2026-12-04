@@ -161,3 +161,57 @@ body {
 .m-kbd {
   @apply rounded-md border border-b-2 border-white/10 bg-navy-900 px-1.5 py-px text-[11px] font-semibold text-ink-muted;
 }
+
+/* Orbe de Marga (modo conversación por voz). --nivel (0 a 1) es el volumen del micrófono mientras
+   escucha; lo pone ConversacionVoz.jsx. Con movimiento reducido la regla global congela todo. */
+.m-orbe {
+  --nivel: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 11.5rem;
+  height: 11.5rem;
+  border-radius: 9999px;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-orbe:focus-visible { outline: 2px solid #56c6fa; outline-offset: 10px; }
+.m-orbe-halo,
+.m-orbe-nucleo,
+.m-orbe-brillo {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.m-orbe-halo {
+  inset: -22%;
+  background: radial-gradient(circle, rgba(86, 198, 250, 0.32) 0%, rgba(255, 209, 26, 0.1) 45%, transparent 68%);
+  filter: blur(10px);
+  transform: scale(calc(0.9 + var(--nivel) * 0.4));
+  transition: transform 90ms linear, opacity 0.4s ease;
+}
+.m-orbe-nucleo {
+  inset: 0;
+  background: conic-gradient(from 0deg, #56c6fa, #2f6fd6, #ffd11a, #56c6fa, #1b3a8a, #56c6fa);
+  filter: blur(1.5px) saturate(1.15);
+  transform: scale(calc(1 + var(--nivel) * 0.12));
+  transition: transform 90ms linear, filter 0.4s ease;
+  box-shadow: 0 0 60px rgba(86, 198, 250, 0.35);
+}
+.m-orbe-brillo {
+  inset: 5%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55), transparent 38%),
+    radial-gradient(circle at 50% 58%, rgba(11, 23, 48, 0.55), transparent 72%);
+}
+.m-orbe[data-estado='escuchando'] .m-orbe-nucleo { animation: m-orbe-respira 3.2s ease-in-out infinite, m-orbe-gira 14s linear infinite; }
+.m-orbe[data-estado='pensando'] .m-orbe-nucleo { animation: m-orbe-gira 1.3s linear infinite; }
+.m-orbe[data-estado='pensando'] .m-orbe-halo { opacity: 0.6; }
+.m-orbe[data-estado='hablando'] .m-orbe-nucleo { animation: m-orbe-pulso 0.85s ease-in-out infinite, m-orbe-gira 6s linear infinite; }
+.m-orbe[data-estado='hablando'] .m-orbe-halo { animation: m-orbe-pulso 0.85s ease-in-out infinite; }
+.m-orbe[data-estado='en_pausa'] .m-orbe-nucleo,
+.m-orbe[data-estado='terminada'] .m-orbe-nucleo { filter: blur(1.5px) saturate(0.25) brightness(0.7); }
+.m-orbe[data-estado='en_pausa'] .m-orbe-halo,
+.m-orbe[data-estado='terminada'] .m-orbe-halo { opacity: 0.25; }
+@keyframes m-orbe-gira { to { rotate: 360deg; } }
+@keyframes m-orbe-respira { 50% { scale: 1.04; } }
+@keyframes m-orbe-pulso { 50% { scale: 1.08; } }

@@ -54,6 +54,7 @@ import HBarChart from '../components/charts/HBarChart.jsx';
 import ReglasPagoCard from '../components/admin/ReglasPagoCard.jsx';
 import MesesVentaCard from '../components/admin/MesesVentaCard.jsx';
 import LeadsSinTocarCard from '../components/admin/LeadsSinTocarCard.jsx';
+import { MargaMini } from '../components/bartersito/MargaOrbe.jsx';
 
 const DAY = 86_400_000;
 
@@ -325,7 +326,7 @@ export default function AdminPanelView() {
       ))}
       {canUsarBartersito(role) && (
         <Button variant="outline" size="sm" onClick={openBartersito} className="ml-auto hidden md:inline-flex">
-          <Bot size={15} className="text-sky2" /> Hablar con Bartersito
+          <MargaMini size={16} /> Hablar con Marga
         </Button>
       )}
     </div>
