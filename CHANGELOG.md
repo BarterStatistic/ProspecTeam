@@ -5,6 +5,16 @@ Formato: `vMAJOR.MINOR.PATCH — Descripción breve`
 
 ---
 
+## [Marga: conversación fluida con Bartersito] — 2026-12-04 / 2026-12-06
+
+- Modo conversación (PR #32): Bartersito contesta en Marga con tablas (CSV), cifras, imágenes, resúmenes, entregables y decisiones con botones, en un panel ampliable.
+- Conversación por voz manos libres con el orbe animado: se corta sola al callarte, contesta en voz alta y vuelve a escuchar. La IA se llama Marga en la interfaz (por dentro sigue siendo Bartersito).
+- Voz con paciencia (PR #34): espera 2.5 s de silencio (el doble si la frase quedó colgando), selector Rápido / Normal / Con calma, y en tablet y celular el dictado se reanuda solo.
+- Gráficas de todo tipo (PR #35): 14 formas (barras, líneas, área, pastel, anillo, embudo, dispersión, histograma, caja, medidores…), animadas, con ventana grande para cambiar de forma y descargar PNG o CSV.
+- Publicado en Firebase Hosting el 2026-12-06 (`index-kag6TzbW.js`; anterior `index-BPO96LHS.js`). 505 pruebas pasan. Falta desplegar la Edge Function `marga-bartersito` (desde `marga/`, con la CLI de Supabase).
+
+---
+
 ## [Agencia en Gemini] — 2026-12-05 / 2026-12-06
 
 - Bartersito y 13 flujos de la agencia en n8n pasan de OpenAI a Gemini (texto, notas de voz y voz en WAV); las respuestas de Bartersito bajan de 7.9 s a unos 3 s.

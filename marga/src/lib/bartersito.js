@@ -16,7 +16,7 @@ export const SUGERENCIAS = [
   'Resumen de hoy',
 ];
 
-/** Sugerencias del modo conversación (más largas: cosas que Bartersito puede hacer, no solo contar). */
+/** Sugerencias del modo conversación (más largas: cosas que Marga puede hacer, no solo contar). */
 export const SUGERENCIAS_CONVERSACION = [
   'Resumen de hoy',
   '¿Qué anuncio trae más calientes?',
@@ -27,7 +27,7 @@ export const SUGERENCIAS_CONVERSACION = [
   '¿Cuánto llevo gastado este mes?',
 ];
 
-export const SALUDO = 'Hola. Pregúntame por los anuncios, los leads o las ventas.';
+export const SALUDO = 'Hola, soy Marga. Pregúntame por los anuncios, los leads o las ventas, o pídeme que haga algo.';
 
 export const SIN_CONEXION =
   'Todavía no estoy conectado a Marga. Mientras tanto, escríbeme por Telegram.';
@@ -192,7 +192,7 @@ export function borrarConversacion(almacen = globalThis.localStorage) {
 const pesos = (n) => `$${Math.round(Number(n) || 0).toLocaleString('es-MX')}`;
 
 /**
- * Lo primero que dice Bartersito al abrir el modo conversación, sin gastar IA: sale del resumen del
+ * Lo primero que dice Marga al abrir el modo conversación, sin gastar IA: sale del resumen del
  * día (`marga_resumen_dia`, ya normalizado) y de lo que hay por decidir. Devuelve un mensaje con
  * cifras y sugerencias, o el saludo normal si no hay datos.
  */
