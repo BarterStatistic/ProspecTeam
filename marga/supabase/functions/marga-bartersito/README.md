@@ -71,3 +71,17 @@ igual que `marga-usuarios`). Incluye `../_shared/authLogic.js` y
 - n8n contesta `{ output }` (o `{ texto, grafica: [{ label, value }] }`).
 - Sin secretos configurados la función responde 503 y la app dice que
   Bartersito todavía no está conectado.
+
+## Modo conversación (2026-12-04)
+
+El agente puede agregar al final de su respuesta un bloque ```` ```marga ```` con un arreglo JSON de
+bloques visuales: `tabla`, `kpis`, `grafica`, `imagen`, `resumen`, `entregable`, `decision` y
+`sugerencias`. `normalizarRespuesta` (`_shared/bartersitoLogic.js`) los separa del texto, descarta
+lo que no tenga la forma esperada y solo acepta URLs https (los enlaces de Drive pasan a miniatura).
+La función responde `{ texto, bloques?, grafica? }`. El navegador vuelve a limpiar la respuesta, así
+que funciona aunque esta función no se haya vuelto a desplegar.
+
+En n8n, "Datos de Marga" agrega la marca `[Marga]` al mensaje (así el agente sabe que puede mandar
+bloques; ver "Conversación en Marga" en `prompts/asistente.md` del repo de la agencia) y
+"Responder en Telegram" quita cualquier bloque `marga` que se cuele. Ambos ajustes los aplica
+`scripts/actualizar_bartersito.py`.

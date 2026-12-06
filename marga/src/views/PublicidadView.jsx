@@ -11,6 +11,7 @@ import MiniBars from '../components/charts/MiniBars.jsx';
 import PorDecidir from '../components/agencia/PorDecidir.jsx';
 import HBarChart from '../components/charts/HBarChart.jsx';
 import CostosAgencia from '../components/agencia/CostosAgencia.jsx';
+import { MargaMini } from '../components/bartersito/MargaOrbe.jsx';
 
 const usd = (n) => `US$${Number(n ?? 0).toFixed(2)}`;
 
@@ -145,10 +146,10 @@ export default function PublicidadView() {
   const fab = canUsarBartersito(role) && (
     <button
       onClick={openBartersito}
-      aria-label="Hablar con Bartersito"
+      aria-label="Hablar con Marga"
       className="fixed bottom-24 right-4 z-20 grid h-[52px] w-[52px] place-items-center rounded-full border border-white/[0.08] bg-navy-700 text-sky2 shadow-card md:hidden"
     >
-      <Bot size={24} />
+      <MargaMini size={28} />
     </button>
   );
 
