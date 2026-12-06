@@ -3,11 +3,27 @@ import { MessageSquareText } from 'lucide-react';
 import { store, storeMode } from '../../lib/store/index.js';
 import { preguntarBartersito, textoParaVoz } from '../../lib/bartersito.js';
 import { conMarcaVoz, ESTADO_INICIAL, esDespedida, LEYENDA, siguiente } from '../../lib/conversacionVoz.js';
-import { escuchar, hablar, medidorMic } from '../../lib/voz.js';
+import { escuchar, esMovil, hablar, medidorMic, PAUSAS } from '../../lib/voz.js';
 import MargaOrbe from './MargaOrbe.jsx';
 import Bloques from './Bloques.jsx';
 
 const DESPEDIDA = 'Va. Aquí estoy cuando me necesites.';
+
+// Cuánto esperar en silencio antes de mandar lo que dijiste; se recuerda en este dispositivo.
+const CLAVE_ESPERA = 'marga.voz.espera';
+const OPCIONES_ESPERA = [
+  { id: 'corta', label: 'Rápido' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'larga', label: 'Con calma' },
+];
+function esperaGuardada() {
+  try {
+    const v = globalThis.localStorage?.getItem(CLAVE_ESPERA);
+    return PAUSAS[v] ? v : 'normal';
+  } catch {
+    return 'normal';
+  }
+}
 
 /**
  * Conversación por voz con Marga, manos libres: hablas, se corta sola cuando te callas, Marga piensa,
@@ -22,6 +38,9 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
   const [dicho, setDicho] = useState('');
   const [ultima, setUltima] = useState(null);
   const [aviso, setAviso] = useState('');
+  const [espera, setEspera] = useState(esperaGuardada);
+  const esperaRef = useRef(espera);
+  esperaRef.current = espera;
   const orbeRef = useRef(null);
   const escuchaRef = useRef(null);
   const respuestaRef = useRef(null);
@@ -38,7 +57,7 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
     let vivo = true;
     if (s.estado === 'escuchando') {
       setParcial('');
-      const e = escuchar({ alParcial: (t) => vivo && setParcial(t), pausaMs: 1200 });
+      const e = escuchar({ alParcial: (t) => vivo && setParcial(t), pausaMs: PAUSAS[esperaRef.current] });
       escuchaRef.current = e;
       e.resultado
         .then((t) => {
@@ -96,9 +115,10 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s]);
 
-  // El orbe crece con tu voz mientras escucha (sin esto, solo respira).
+  // El orbe crece con tu voz mientras escucha (sin esto, solo respira). En tablet y celular no: abrir
+  // el micrófono dos veces (medidor + dictado) hace que el dictado tarde o se corte.
   useEffect(() => {
-    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || esMovil()) return undefined;
     let medidor = null;
     let cuadro = 0;
     let vivo = true;
@@ -118,6 +138,15 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
       medidor?.cerrar();
     };
   }, []);
+
+  function cambiarEspera(id) {
+    setEspera(id);
+    try {
+      globalThis.localStorage?.setItem(CLAVE_ESPERA, id);
+    } catch {
+      /* sin almacenamiento: vale solo por esta vez */
+    }
+  }
 
   function tocar() {
     if (s.estado === 'escuchando') {
@@ -144,6 +173,10 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
             {leyenda}
           </p>
 
+          {s.estado === 'escuchando' && parcial && (
+            <p className="mt-1 text-center text-xs text-ink-muted">¿Ya terminaste? Toca el círculo para mandarlo.</p>
+          )}
+
           {mostrarDicho && (
             <p className="mt-6 max-w-xl text-center text-lg leading-snug text-ink/90">“{mostrarDicho}”</p>
           )}
@@ -157,6 +190,22 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
             </div>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-1.5 px-3.5 pb-2 text-xs text-ink-muted" role="radiogroup" aria-label="Cuánto espera Marga cuando te quedas callado">
+        <span className="mr-1">Esperar al terminar:</span>
+        {OPCIONES_ESPERA.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={espera === o.id}
+            onClick={() => cambiarEspera(o.id)}
+            className={`h-8 rounded-full border px-3 transition ${espera === o.id ? 'border-gold/60 bg-gold/15 text-ink' : 'border-white/[0.08] bg-navy-900 hover:text-ink'}`}
+          >
+            {o.label}
+          </button>
+        ))}
       </div>
 
       <div className="flex justify-center border-t border-white/[0.08] px-3.5 pt-2.5" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>

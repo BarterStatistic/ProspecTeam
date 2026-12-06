@@ -137,67 +137,132 @@ export function hablar(texto, { alHablar } = {}) {
   };
 }
 
+// --- Escucha con paciencia (2026-12-06) -----------------------------------------------------------
+// Antes se cortaba a los 1.2 s de silencio y, en tablet y celular, el navegador además apaga el
+// dictado en cuanto haces una pausa: si te quedabas pensando, Marga se llevaba media idea. Ahora:
+//  - espera más (y todavía más si te quedaste en "y…", "que…", "este…"),
+//  - si el navegador apaga el dictado mientras sigues en tu turno, lo vuelve a encender y junta el texto,
+//  - tocar el orbe sigue mandando al instante, para no esperar cuando ya terminaste.
+
+/** Cuánto silencio esperar antes de mandar, según la preferencia (ms). */
+export const PAUSAS = { corta: 1500, normal: 2500, larga: 4000 };
+/** Tope de una sola intervención, para no quedarse escuchando la oficina sin fin. */
+export const MAX_INTERVENCION_MS = 90_000;
+
+// Palabras con las que nadie termina una idea: si la última es una de estas, sigue pensando.
+const SIN_TERMINAR = new Set(
+  ('y e o u ni que de del a al en con por para pero porque pues entonces como cuando donde si sino '
+    + 'el la los las un una unos unas mi tu su sus este esta esto ese esa eh em mmm ehh osea o sea '
+    + 'también más menos muy cuál cual qué cuánto cuánta cuántos cuántas').split(' '),
+);
+
 /**
- * Escucha una sola intervención. Termina sola cuando dejas de hablar `pausaMs` (por omisión 1.1 s,
- * más rápido que el corte del navegador) o si no dices nada en `esperaMs`. Devuelve
- * `{ resultado, detener }`; `resultado` se cumple con el texto ('' si no se oyó nada) o se rechaza
- * con un mensaje en español (por ejemplo, sin permiso de micrófono).
+ * Silencio que se espera tras lo último que se oyó. Si la frase quedó colgando ("las ventas de…",
+ * "y este…") se espera el doble, sin pasar de 6 s.
  */
-export function escuchar({ alParcial, pausaMs = 1100, esperaMs = 9000 } = {}) {
+export function pausaPara(texto, pausaMs = PAUSAS.normal) {
+  const ultima = String(texto ?? '').toLowerCase().replace(/[.,;:!¡¿?…]+$/g, '').trim().split(/\s+/).pop() ?? '';
+  return ultima && SIN_TERMINAR.has(ultima) ? Math.min(pausaMs * 2, 6000) : pausaMs;
+}
+
+/** Tablet o celular (incluido el iPad que se presenta como Mac). */
+export function esMovil(n = nav()?.navigator) {
+  if (!n) return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(n.userAgent ?? '') || (/Macintosh/.test(n.userAgent ?? '') && n.maxTouchPoints > 1);
+}
+
+/**
+ * Escucha una intervención completa. Termina cuando dejas de hablar `pausaMs` (ver pausaPara), si no
+ * dices nada en `esperaMs`, o al llamar `detener()` (mandar ya). Devuelve `{ resultado, detener }`;
+ * `resultado` se cumple con el texto ('' si no se oyó nada) o se rechaza con un mensaje en español.
+ */
+export function escuchar({ alParcial, pausaMs = PAUSAS.normal, esperaMs = 9000, maxMs = MAX_INTERVENCION_MS } = {}) {
   const w = nav();
   const Rec = w && (w.SpeechRecognition || w.webkitSpeechRecognition);
   if (!Rec) return { resultado: Promise.reject(new Error('Este navegador no escucha. Usa Chrome o Edge.')), detener: () => {} };
-  const rec = new Rec();
-  rec.lang = 'es-MX';
-  rec.interimResults = true;
-  rec.continuous = true;
-  let final = '';
-  let parcial = '';
+  const movil = esMovil();
+  let rec = null;
+  let previas = ''; // lo que se juntó en encendidos anteriores del dictado
+  let sesion = ''; // lo de este encendido
   let terminado = false;
   let timerPausa = null;
+  let reinicios = 0;
   let resolver;
   let rechazar;
   const resultado = new Promise((res, rej) => {
     resolver = res;
     rechazar = rej;
   });
+  const texto = () => `${previas} ${sesion}`.replace(/\s+/g, ' ').trim();
+  const limpiar = () => {
+    clearTimeout(timerPausa);
+    clearTimeout(timerEspera);
+    clearTimeout(timerMax);
+  };
   const cerrar = () => {
     if (terminado) return;
     terminado = true;
-    clearTimeout(timerPausa);
-    clearTimeout(timerEspera);
+    limpiar();
     try {
-      rec.stop();
+      rec?.abort();
     } catch {
       /* ya estaba detenido */
     }
-    resolver(`${final} ${parcial}`.replace(/\s+/g, ' ').trim());
+    resolver(texto());
   };
-  const timerEspera = setTimeout(() => !final && !parcial && cerrar(), esperaMs);
-  rec.onresult = (e) => {
-    parcial = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) final += ` ${t}`;
-      else parcial += t;
-    }
-    alParcial?.(`${final} ${parcial}`.replace(/\s+/g, ' ').trim());
-    clearTimeout(timerPausa);
-    timerPausa = setTimeout(cerrar, pausaMs);
-  };
-  rec.onerror = (e) => {
-    if (terminado) return;
-    if (e.error === 'no-speech' || e.error === 'aborted') return cerrar();
-    terminado = true;
-    clearTimeout(timerPausa);
-    clearTimeout(timerEspera);
-    rechazar(new Error(e.error === 'not-allowed' || e.error === 'service-not-allowed'
-      ? 'Dale permiso al micrófono para platicar con Marga.'
-      : 'No pude escucharte. Revisa el micrófono.'));
-  };
-  rec.onend = cerrar;
-  try {
+  const timerEspera = setTimeout(() => !texto() && cerrar(), esperaMs);
+  const timerMax = setTimeout(cerrar, maxMs);
+
+  const encender = () => {
+    rec = new Rec();
+    rec.lang = 'es-MX';
+    rec.interimResults = true;
+    // En Android el modo continuo repite frases; ahí se escucha por tramos y se vuelve a encender.
+    rec.continuous = !movil;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      // Se rearma completo cada vez: más seguro que sumar por índice en los navegadores móviles.
+      let t = '';
+      for (let i = 0; i < e.results.length; i++) t += ` ${e.results[i][0].transcript}`;
+      sesion = t;
+      const ahora = texto();
+      alParcial?.(ahora);
+      clearTimeout(timerPausa);
+      timerPausa = setTimeout(cerrar, pausaPara(ahora, pausaMs));
+    };
+    rec.onerror = (e) => {
+      if (terminado) return;
+      // Silencio o corte del propio navegador: no es error, onend decide si sigue escuchando.
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        terminado = true;
+        limpiar();
+        rechazar(new Error('Dale permiso al micrófono para platicar con Marga.'));
+        return;
+      }
+      // Red o micrófono ocupado: si ya dijiste algo, se manda; si no, se avisa.
+      if (texto()) return cerrar();
+      terminado = true;
+      limpiar();
+      rechazar(new Error('No pude escucharte. Revisa el micrófono.'));
+    };
+    rec.onend = () => {
+      if (terminado) return;
+      // El navegador apagó el dictado (pausa en tablet/celular, o su límite): sigue tu turno.
+      previas = texto();
+      sesion = '';
+      if (reinicios++ > 60) return cerrar();
+      try {
+        encender();
+      } catch {
+        cerrar();
+      }
+    };
     rec.start();
+  };
+
+  try {
+    encender();
   } catch {
     cerrar();
   }
