@@ -23,6 +23,7 @@ export const SUGERENCIAS_CONVERSACION = [
   '¿Quién tiene clientes sin atender?',
   'Enséñame las piezas en revisión',
   'Hazme la tabla de ventas del mes por vendedor',
+  '¿Cómo van los clientes este año?',
   '¿Cuánto llevo gastado este mes?',
 ];
 
@@ -71,6 +72,28 @@ const DEMO = {
           { label: 'Costo por lead', valor: '$20' },
         ],
       },
+    ],
+  },
+  '¿Cómo van los clientes este año?': {
+    texto: 'Van creciendo: diciembre cierra con 41 clientes nuevos, el mejor mes del año. El cuello de botella está entre cita y venta.',
+    bloques: [
+      {
+        tipo: 'grafica',
+        forma: 'area',
+        titulo: 'Clientes nuevos por mes',
+        subtitulo: '2026 · leads que llegaron a cita',
+        categorias: ['Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+        series: [{ nombre: 'Clientes', valores: [18, 22, 19, 27, 34, 41] }],
+      },
+      {
+        tipo: 'grafica',
+        forma: 'embudo',
+        titulo: 'De lead a venta · diciembre',
+        categorias: ['Leads', 'Contactados', 'Citas', 'Aptos', 'Ventas'],
+        series: [{ nombre: 'Personas', valores: [325, 214, 41, 23, 12] }],
+      },
+      { tipo: 'grafica', forma: 'progreso_radial', titulo: 'Meta de ventas de diciembre', valor: 12, meta: 20, unidad: 'motos' },
+      { tipo: 'sugerencias', items: ['¿Por qué se caen entre cita y venta?', 'Compáralo con 2025'] },
     ],
   },
   'Resumen de hoy': {
