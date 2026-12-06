@@ -17,6 +17,10 @@ import ConversacionVoz from './ConversacionVoz.jsx';
 import { MargaMini } from './MargaOrbe.jsx';
 
 const LEER_CLAVE = 'marga.bartersito.leer';
+// Marga abre directo en conversación por voz; si te sales a escribir, se recuerda en este dispositivo.
+const VOZ_AUTO_CLAVE = 'marga.voz.auto';
+const vozAutomatica = () => globalThis.localStorage?.getItem(VOZ_AUTO_CLAVE) !== '0';
+const recordarVozAutomatica = (si) => globalThis.localStorage?.setItem(VOZ_AUTO_CLAVE, si ? '1' : '0');
 
 /** Texto con **negritas** y saltos de línea (lo que escribe el agente), sin HTML. */
 function Texto({ texto }) {
@@ -40,7 +44,7 @@ const hora = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: 'num
  * - Rápido: panel a la derecha (computadora) o pantalla completa (celular).
  * - Modo conversación (botón ⤢): ocupa la pantalla, arranca con cómo va el día, enseña tablas,
  *   cifras, gráficas, imágenes, resúmenes y entregables, deja decidir con botones dentro de la
- *   plática, se puede dictar y escuchar, y avisa en vivo cuando Bartersito propone algo nuevo.
+ *   plática, se puede dictar y escuchar, y avisa en vivo cuando Marga propone algo nuevo.
  *   Las acciones siguen la regla de siempre: nada se hace sin el «sí» de Braulio.
  * - Conversación por voz (botón de ondas): manos libres, con el orbe de Marga. Hablas, contesta en
  *   voz alta corto y vuelve a escucharte sola (ConversacionVoz.jsx). El chat conserva su modo de
@@ -49,7 +53,7 @@ const hora = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-MX', { hour: 'num
 export default function BartersitoPanel({ open, onClose }) {
   const { role } = useAuth();
   const { clients } = useData();
-  const [amplio, setAmplio] = useState(false);
+  const [amplio, setAmplio] = useState(true); // Marga siempre abre en conversación
   const [voz, setVoz] = useState(false); // conversación por voz manos libres
   const [mensajes, setMensajes] = useState(() => {
     const guardados = cargarConversacion();
@@ -82,9 +86,14 @@ export default function BartersitoPanel({ open, onClose }) {
     if (open && !voz && window.innerWidth >= 768) inputRef.current?.focus();
   }, [open, amplio, voz]);
 
+  // Al abrir, Marga queda en conversación activa: por voz, manos libres, si el dispositivo puede
+  // dictar (abrirla es un toque o una tecla, así que el navegador deja usar el micrófono).
   // Al cerrar: deja de escuchar y de hablar.
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      setAmplio(true);
+      setVoz(puedeDictar() && vozAutomatica());
+    } else {
       detenerRef.current?.();
       callar();
       setVoz(false);
@@ -110,7 +119,7 @@ export default function BartersitoPanel({ open, onClose }) {
     };
   }, [open, amplio, puedeUsar, calientesSinAtender, saludos]);
 
-  // En vivo: cuando Bartersito propone una acción nueva (desde Telegram, el resumen de la mañana o
+  // En vivo: cuando Marga propone una acción nueva (desde Telegram, el resumen de la mañana o
   // esta misma plática), aparece aquí con sus botones.
   useEffect(() => {
     if (!open || !amplio || !puedeUsar || typeof store?.escucharAgencia !== 'function') return undefined;
@@ -200,6 +209,7 @@ export default function BartersitoPanel({ open, onClose }) {
   }
 
   function platicarPorVoz() {
+    recordarVozAutomatica(true);
     detenerRef.current?.();
     callar();
     setAmplio(true);
@@ -253,7 +263,7 @@ export default function BartersitoPanel({ open, onClose }) {
                 ? 'Pensando… (consulta la base y Meta, puede tardar)'
                 : escuchando
                   ? 'Te escucho…'
-                  : 'Tu asistente · la misma de Telegram'}
+                  : 'Tu asistente de ProspecTeam, la misma de Telegram'}
           </p>
         </div>
         {dictable && !voz && (
@@ -294,7 +304,10 @@ export default function BartersitoPanel({ open, onClose }) {
       </header>
 
       {voz ? (
-        <ConversacionVoz role={role} onMensaje={agregarMensaje} onAmpliar={setImagen} onDecidida={alDecidir} onSalir={() => setVoz(false)} />
+        <ConversacionVoz role={role} onMensaje={agregarMensaje} onAmpliar={setImagen} onDecidida={alDecidir} onSalir={() => {
+          recordarVozAutomatica(false);
+          setVoz(false);
+        }} />
       ) : (
       <>
       <div className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
