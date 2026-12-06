@@ -5,6 +5,14 @@ Formato: `vMAJOR.MINOR.PATCH — Descripción breve`
 
 ---
 
+## [Agencia en Gemini] — 2026-12-05 / 2026-12-06
+
+- Bartersito y 13 flujos de la agencia en n8n pasan de OpenAI a Gemini (texto, notas de voz y voz en WAV); las respuestas de Bartersito bajan de 7.9 s a unos 3 s.
+- ALEX 3.2: notas de voz y modelo de respaldo a Gemini (publicado el 6 de diciembre). La búsqueda en el manual sigue con embeddings de OpenAI.
+- Registro, plantillas y script idempotente para repetirlo: `agencia/gemini/`.
+
+---
+
 ## [Marga 2.5 + Alex 3.2] — 2026-11-03
 
 ### Clientes de Alex en Prospectos
