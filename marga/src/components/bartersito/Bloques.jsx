@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, ExternalLink, FileText, ListChecks, Maximize2, X } from 'lucide-react';
 import Button from '../ui/Button.jsx';
+import GraficaMarga from './GraficaMarga.jsx';
 import { saveBlob } from '../../lib/saveFile.js';
 import { tablaACsv } from '../../lib/bartersito.js';
 import { decidir } from '../../lib/agencia.js';
@@ -12,24 +13,9 @@ import { store, storeMode } from '../../lib/store/index.js';
 const Titulo = ({ children }) =>
   children ? <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{children}</p> : null;
 
+/** Gráfica de la forma de antes (`filas: [{ label, value }]`): ahora la dibuja GraficaMarga. */
 export function Grafica({ titulo, filas }) {
-  const max = Math.max(1, ...filas.map((f) => f.value));
-  return (
-    <figure className="mt-2 min-w-[240px]">
-      <Titulo>{titulo}</Titulo>
-      <ul className="space-y-1.5">
-        {filas.map((f) => (
-          <li key={f.label} className="flex items-center gap-2 text-xs">
-            <span className="w-28 shrink-0 truncate text-ink-muted" title={f.label}>{f.label}</span>
-            <span className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-navy-800">
-              <span className="block h-full rounded bg-sky2" style={{ width: `${(Math.max(0, f.value) / max) * 100}%` }} />
-            </span>
-            <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-ink">{f.value.toLocaleString('es-MX')}</span>
-          </li>
-        ))}
-      </ul>
-    </figure>
-  );
+  return <GraficaMarga grafica={{ titulo, filas }} />;
 }
 
 function Tabla({ titulo, columnas, filas }) {
@@ -244,7 +230,7 @@ export default function Bloques({ bloques, onAmpliar, onDecidida }) {
     const k = `${b.tipo}-${i}`;
     if (b.tipo === 'tabla') return <Tabla key={k} {...b} />;
     if (b.tipo === 'kpis') return <Kpis key={k} {...b} />;
-    if (b.tipo === 'grafica') return <Grafica key={k} {...b} />;
+    if (b.tipo === 'grafica') return <GraficaMarga key={k} grafica={b} />;
     if (b.tipo === 'imagen') return <Imagen key={k} {...b} onAmpliar={onAmpliar} />;
     if (b.tipo === 'resumen') return <Resumen key={k} {...b} />;
     if (b.tipo === 'entregable') return <Entregable key={k} {...b} />;

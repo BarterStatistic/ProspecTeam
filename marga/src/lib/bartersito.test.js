@@ -46,7 +46,7 @@ describe('preguntarBartersito', () => {
 
   it('en demo contesta con una respuesta de muestra', async () => {
     const r = await preguntarBartersito('¿Qué anuncio trae más calientes?', { role: 'admin', modo: 'demo' });
-    expect(r.bloques.find((b) => b.tipo === 'grafica').filas.length).toBeGreaterThan(0);
+    expect(r.bloques.find((b) => b.tipo === 'grafica').categorias.length).toBeGreaterThan(0);
   });
 });
 
