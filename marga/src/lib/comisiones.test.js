@@ -14,6 +14,11 @@ import {
   etiquetaMes,
   sumarMes,
   agruparPorPago,
+  baseComisionDe,
+  tasaPrecioListaDe,
+  montoPrecioLista,
+  baseGuardada,
+  baseMostrada,
 } from './comisiones.js';
 
 const at = (y, m, d) => new Date(y, m - 1, d).getTime();
@@ -109,6 +114,33 @@ describe('calcularComision', () => {
       r.comisionTotal,
       6,
     );
+  });
+
+  it('con base precio de lista ignora esquema y monto financiado', () => {
+    const r = calcularComision({
+      montoFinanciado: 999999,
+      esquemaId: 'motoxpress',
+      numeroVenta: 1,
+      tienePromotor: false,
+      base: 'precioLista',
+      montoBase: 83895 + 3983,
+      tasaLista: 0.04,
+    });
+    expect(r.base).toBe('precioLista');
+    expect(r.tasa).toBe(0.04);
+    expect(r.montoBase).toBe(87878);
+    expect(r.comisionTotal).toBeCloseTo(87878 * 0.04, 6);
+  });
+
+  it('con base precio de lista la cifra de Dinamo sigue mandando', () => {
+    const r = calcularComision({
+      numeroVenta: 1,
+      tienePromotor: false,
+      base: 'precioLista',
+      montoBase: 50000,
+      comisionDinamo: 1234,
+    });
+    expect(r.comisionTotal).toBe(1234);
   });
 
   it('expone el promotor por defecto que usa la interfaz', () => {
@@ -418,5 +450,44 @@ describe('totalPromotor', () => {
     ];
     expect(totalPromotor(lista, 'Cintya Cardona')).toBe(150);
     expect(totalPromotor(lista, '')).toBe(0);
+  });
+});
+
+describe('base de comisión', () => {
+  it('por default es precio de lista al 4 %', () => {
+    expect(baseComisionDe({})).toBe('precioLista');
+    expect(baseComisionDe(CONFIG_DEFAULT)).toBe('precioLista');
+    expect(tasaPrecioListaDe({})).toBe(0.04);
+  });
+
+  it('se puede volver a monto financiado; valores raros caen en precio de lista', () => {
+    expect(baseComisionDe({ baseComision: 'montoFinanciado' })).toBe('montoFinanciado');
+    expect(baseComisionDe({ baseComision: 'otra' })).toBe('precioLista');
+    expect(tasaPrecioListaDe({ tasaPrecioLista: 0.05 })).toBe(0.05);
+    expect(tasaPrecioListaDe({ tasaPrecioLista: 0 })).toBe(0.04);
+    expect(tasaPrecioListaDe({ tasaPrecioLista: 4 })).toBe(0.04);
+  });
+
+  it('el precio de lista ignora el descuento de promoción y suma el servicio', () => {
+    expect(montoPrecioLista({ precio: 67116, precioLista: 83895, servicio: 3983 }, true)).toBe(87878);
+    expect(montoPrecioLista({ precio: 26145, servicio: 2287 }, false)).toBe(26145);
+  });
+
+  it('una comisión vieja (sin baseComision) se recalcula sobre monto financiado', () => {
+    const p = baseGuardada({ montoFinanciado: 61865, esquemaId: 'motonomina', tasa: 0.04 });
+    expect(p.base).toBe('montoFinanciado');
+    const r = calcularComision({ ...p, numeroVenta: 1, tienePromotor: false });
+    expect(r.comisionTotal).toBeCloseTo(2474.6, 4);
+  });
+
+  it('una comisión de precio de lista conserva su base y tasa al recalcular', () => {
+    const p = baseGuardada({ baseComision: 'precioLista', montoBase: 50000, tasa: 0.05, montoFinanciado: null });
+    const r = calcularComision({ ...p, numeroVenta: 2, tienePromotor: true });
+    expect(r.comisionTotal).toBeCloseTo(2500, 6);
+  });
+
+  it('baseMostrada distingue la base de cada comisión', () => {
+    expect(baseMostrada({ baseComision: 'precioLista', montoBase: 100 })).toEqual({ monto: 100, etiqueta: 'Precio de lista' });
+    expect(baseMostrada({ montoFinanciado: 200 })).toEqual({ monto: 200, etiqueta: 'Financiado' });
   });
 });

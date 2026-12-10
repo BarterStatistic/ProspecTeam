@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../../context/DataContext.jsx';
-import { MODELS, SCHEMES, SCHEME_IDS, normalizarEsquema } from '../../lib/motos.js';
+import { MODELS, SCHEMES, SCHEME_IDS, normalizarEsquema, motoPorNombre } from '../../lib/motos.js';
 import { calcularFinanciamiento } from '../../lib/cotizador.js';
 import {
+  BASE_PRECIO_LISTA,
+  BASE_MONTO_FINANCIADO,
+  baseComisionDe,
+  montoPrecioLista,
+  tasaPrecioListaDe,
   calcularComision,
   fechaPago,
   mesVenta,
@@ -21,6 +26,10 @@ function opcionesMoto() {
   return MODELS.map((m) => ({ value: m.nombre, label: m.nombre }));
 }
 const ESQUEMA_OPTIONS = SCHEME_IDS.map((id) => ({ value: id, label: SCHEMES[id].label }));
+const BASE_OPTIONS = [
+  { value: BASE_PRECIO_LISTA, label: 'Precio de lista (+ servicio)' },
+  { value: BASE_MONTO_FINANCIADO, label: 'Monto financiado (esquema anterior)' },
+];
 
 /** "HH:MM" de un timestamp, para <input type="time">. */
 function toTimeInput(ts) {
@@ -59,6 +68,10 @@ export default function FacturacionModal({ cliente, onClose }) {
   const [incluyeServicio, setIncluyeServicio] = useState(false);
   const [motoNombre, setMotoNombre] = useState('');
   const [esquemaId, setEsquemaId] = useState('');
+  // Sobre qué se calcula la comisión. Default: la base de Reglas de comisiones;
+  // al editar, la base con la que se creó la comisión (las viejas no la
+  // guardan: son de monto financiado).
+  const [baseComision, setBaseComision] = useState(BASE_PRECIO_LISTA);
   const [guardando, setGuardando] = useState(false);
   // Comisión total que marca Dinamo. Vacía = la calcula Marga.
   const [comisionDinamo, setComisionDinamo] = useState('');
@@ -78,7 +91,12 @@ export default function FacturacionModal({ cliente, onClose }) {
     const base = comisionPrevia?.fechaFacturacion ?? Date.now();
     setFecha(toDateInput(base));
     setHora(toTimeInput(base));
-    setEnganche(comisionPrevia ? String(comisionPrevia.enganche) : '');
+    setEnganche(comisionPrevia?.enganche ? String(comisionPrevia.enganche) : '');
+    setBaseComision(
+      comisionPrevia
+        ? comisionPrevia.baseComision ?? BASE_MONTO_FINANCIADO
+        : baseComisionDe(configComisiones),
+    );
     setIncluyeServicio(comisionPrevia?.incluyeServicio ?? false);
     setMotoNombre(comisionPrevia?.moto ?? motoInicial(cliente));
     setEsquemaId(
@@ -89,6 +107,8 @@ export default function FacturacionModal({ cliente, onClose }) {
     setEngancheTocado(false);
     setNumeroVentaManual('');
     setComisionDinamo(comisionPrevia?.comisionDinamo ? String(comisionPrevia.comisionDinamo) : '');
+    // configComisiones no va en las dependencias: un cambio de reglas mientras
+    // el modal está abierto no debe pisar lo que el usuario ya eligió.
   }, [cliente, comisionPrevia]);
 
   const fechaFacturacion = useMemo(() => {
@@ -102,20 +122,37 @@ export default function FacturacionModal({ cliente, onClose }) {
   // nunca revienta el modal.
   const preview = useMemo(() => {
     const monto = Number(enganche);
+    const porLista = baseComision === BASE_PRECIO_LISTA;
     if (!motoNombre || !esquemaId || !fechaFacturacion) return { error: '' };
-    if (!Number.isFinite(monto) || monto <= 0) {
+    const hayEnganche = Number.isFinite(monto) && monto > 0;
+    if (!porLista && !hayEnganche) {
       // No es un error de cálculo (rango/banda): es que todavía no hay
       // enganche capturado. Se marca `esVacio` para que la vista solo lo
       // muestre en rojo después de que el usuario haya tocado el campo.
       return { error: 'Captura el enganche en pesos.', esVacio: true };
     }
     try {
-      const fin = calcularFinanciamiento({
-        motoNombre,
-        incluyeServicio,
-        esquemaId,
-        enganche: monto,
-      });
+      // Con base precio de lista el financiamiento es solo informativo: sin
+      // enganche, o con uno fuera de las bandas del esquema, no se muestra
+      // pero la comisión se calcula igual.
+      let fin = null;
+      let avisoFin = '';
+      if (hayEnganche) {
+        try {
+          fin = calcularFinanciamiento({
+            motoNombre,
+            incluyeServicio,
+            esquemaId,
+            enganche: monto,
+          });
+        } catch (e) {
+          if (!porLista) throw e;
+          avisoFin = e.message;
+        }
+      }
+      const moto = motoPorNombre(motoNombre);
+      // Servicio a precio de lista (sin el descuento de una promoción), igual que la moto.
+      const servicio = incluyeServicio && moto ? moto.servicio ?? 0 : 0;
       const clave = mesVenta(fechaFacturacion, configComisiones);
       // Mismo criterio que `actualizarFacturacion`/`registrarFacturacion` en
       // `src/lib/db.js`, vía `numeroVentaPara`: si la edición no cambia de mes
@@ -145,14 +182,20 @@ export default function FacturacionModal({ cliente, onClose }) {
       }
       const com = calcularComision({
         comisionDinamo: dinamo,
-        montoFinanciado: fin.montoFinanciado,
+        montoFinanciado: fin?.montoFinanciado ?? 0,
         esquemaId,
         numeroVenta,
         tienePromotor: !!cliente.promotorEncargado,
+        base: baseComision,
+        montoBase: montoPrecioLista(moto, incluyeServicio),
+        tasaLista: tasaPrecioListaDe(configComisiones),
       });
       return {
         error: '',
         fin,
+        avisoFin,
+        precioLista: moto ? moto.precioLista ?? moto.precio : 0,
+        servicio,
         com,
         numeroVenta,
         numeroVentaAuto,
@@ -166,6 +209,7 @@ export default function FacturacionModal({ cliente, onClose }) {
     esquemaId,
     enganche,
     incluyeServicio,
+    baseComision,
     fechaFacturacion,
     numeroVentaManual,
     comisionDinamo,
@@ -176,7 +220,8 @@ export default function FacturacionModal({ cliente, onClose }) {
     configComisiones,
   ]);
 
-  const puedeGuardar = !!preview.fin && !preview.error && !guardando;
+  const puedeGuardar = !!preview.com && !preview.error && !guardando;
+  const porLista = baseComision === BASE_PRECIO_LISTA;
 
   async function guardar() {
     if (!puedeGuardar) return;
@@ -184,10 +229,11 @@ export default function FacturacionModal({ cliente, onClose }) {
     setError('');
     const values = {
       fechaFacturacion,
-      enganche: Number(enganche),
+      enganche: Number(enganche) > 0 ? Number(enganche) : null,
       incluyeServicio,
       motoNombre,
       esquemaId,
+      baseComision,
       comisionDinamo: comisionDinamo === '' ? null : Number(comisionDinamo),
       // Solo viaja cuando el punto de racha fue corregido a mano; en blanco,
       // `db.js` sigue calculándolo automáticamente.
@@ -262,12 +308,30 @@ export default function FacturacionModal({ cliente, onClose }) {
           />
         </div>
 
+        <div>
+          <Select
+            label="Calcular comisión sobre"
+            required
+            options={BASE_OPTIONS}
+            value={baseComision}
+            onChange={(e) => setBaseComision(e.target.value)}
+            placeholder={null}
+          />
+          <p className="mt-1 text-xs text-ink-faint">
+            {porLista
+              ? `Precio de lista de la moto, más el servicio si va incluido, × ${formatPct(
+                  tasaPrecioListaDe(configComisiones) * 100,
+                )}. El esquema, el enganche y las parcialidades no cambian la comisión.`
+              : 'Esquema anterior: monto financiado × 3 % (Motoxpress) o 4 % (resto).'}
+          </p>
+        </div>
+
         <Input
-          label="Enganche (pesos)"
+          label={porLista ? 'Enganche (pesos, opcional)' : 'Enganche (pesos)'}
           type="number"
           min="0"
           step="0.01"
-          required
+          required={!porLista}
           value={enganche}
           onChange={(e) => {
             setEnganche(e.target.value);
@@ -328,22 +392,49 @@ export default function FacturacionModal({ cliente, onClose }) {
           <p className="text-sm text-state-danger">{preview.error}</p>
         )}
 
-        {preview.fin && (
+        {preview.com && (
           <div className="rounded-xl border border-white/10 bg-navy-900/60 p-4">
             <p className="mb-2 text-xs font-medium text-ink-muted">Resultado del cálculo</p>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-              <dt className="text-ink-faint">Enganche</dt>
-              <dd className="text-right text-ink">
-                {formatPct(preview.fin.enganchePct)}
-              </dd>
-              <dt className="text-ink-faint">
-                Parcialidad ({preview.fin.plazoMax} {SCHEMES[esquemaId].termUnit})
-              </dt>
-              <dd className="text-right text-ink">{formatMXN(preview.fin.parcialidad)}</dd>
-              <dt className="text-ink-faint">Monto financiado</dt>
-              <dd className="text-right text-sky2">
-                {formatMXN(preview.fin.montoFinanciado)}
-              </dd>
+              {porLista && (
+                <>
+                  <dt className="text-ink-faint">Precio de lista</dt>
+                  <dd className="text-right text-ink">{formatMXN(preview.precioLista)}</dd>
+                  {preview.servicio > 0 && (
+                    <>
+                      <dt className="text-ink-faint">Servicio preventivo</dt>
+                      <dd className="text-right text-ink">{formatMXN(preview.servicio)}</dd>
+                    </>
+                  )}
+                  <dt className="text-ink-faint">
+                    Base de comisión (× {formatPct(preview.com.tasa * 100)})
+                  </dt>
+                  <dd className="text-right text-sky2">{formatMXN(preview.com.montoBase)}</dd>
+                </>
+              )}
+              {preview.fin && (
+                <>
+                  <dt className="text-ink-faint">Enganche</dt>
+                  <dd className="text-right text-ink">
+                    {formatPct(preview.fin.enganchePct)}
+                  </dd>
+                  <dt className="text-ink-faint">
+                    Parcialidad ({preview.fin.plazoMax} {SCHEMES[esquemaId].termUnit})
+                  </dt>
+                  <dd className="text-right text-ink">{formatMXN(preview.fin.parcialidad)}</dd>
+                  <dt className="text-ink-faint">
+                    {porLista ? 'Monto financiado (informativo)' : `Monto financiado (× ${formatPct(preview.com.tasa * 100)})`}
+                  </dt>
+                  <dd className={`text-right ${porLista ? 'text-ink-muted' : 'text-sky2'}`}>
+                    {formatMXN(preview.fin.montoFinanciado)}
+                  </dd>
+                </>
+              )}
+              {preview.avisoFin && (
+                <dd className="col-span-2 text-[11px] text-state-warning">
+                  Financiamiento no calculado ({preview.avisoFin}). No afecta la comisión.
+                </dd>
+              )}
               <dt className="text-ink-faint">Comisión total</dt>
               <dd className="text-right text-ink">{formatMXN(preview.com.comisionTotal)}</dd>
               <dt className="text-ink-faint">

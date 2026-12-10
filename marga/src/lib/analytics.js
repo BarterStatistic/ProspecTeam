@@ -91,7 +91,7 @@ export function dineroDelPeriodo(comisiones, { desde, hasta, vendedores = [], pr
       return {
         ingreso: acc.ingreso + c.comisionTotal,
         neto: acc.neto + c.netoAdmin,
-        financiado: acc.financiado + c.montoFinanciado,
+        financiado: acc.financiado + (c.montoFinanciado ?? 0),
         ventas: acc.ventas + 1,
       };
     },

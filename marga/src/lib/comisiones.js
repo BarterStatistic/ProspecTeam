@@ -2,7 +2,12 @@
 // configuración, devuelve números. No toca React, el store ni Date.now().
 //
 // Fórmula, de arriba hacia abajo:
-//   comisionTotal    = montoFinanciado × (0.03 motoxpress | 0.04 resto),
+//   comisionTotal    = según la base vigente (config.baseComision):
+//                      · 'precioLista' (default desde dic 2026):
+//                        (precio de lista + servicio si va incluido) × tasaPrecioLista,
+//                        sin importar esquema, enganche ni parcialidades
+//                      · 'montoFinanciado' (esquema anterior):
+//                        montoFinanciado × (0.03 motoxpress | 0.04 resto)
 //                      o la cifra de Dinamo capturada al facturar
 //   comisionVendedor = comisionTotal × racha(numeroVenta) × 0.9575
 //   comisionPromotor = comisionTotal × 0.10 × 0.9575, o 0 si nadie está asignado
@@ -27,7 +32,16 @@ export const TASA_PROMOTOR = 0.1;
 /** Nombre mostrado cuando un proceso no tiene promotor encargado. */
 export const PROMOTOR_DEFAULT = 'Braulio Acosta';
 
+/** Bases posibles para calcular la comisión total. */
+export const BASE_PRECIO_LISTA = 'precioLista';
+export const BASE_MONTO_FINANCIADO = 'montoFinanciado';
+
+/** Tasa por default sobre el precio de lista (editable en Reglas de comisiones). */
+export const TASA_PRECIO_LISTA_DEFAULT = 0.04;
+
 export const CONFIG_DEFAULT = {
+  baseComision: BASE_PRECIO_LISTA, // 'precioLista' | 'montoFinanciado'
+  tasaPrecioLista: TASA_PRECIO_LISTA_DEFAULT, // fracción: 0.04 = 4 %
   diaInicioMes: 1, // 1..28 — regla de respaldo para días sin mes de venta registrado
   periodosVenta: [], // [{ id, clave: 'YYYY-MM', inicio, fin }] — meses de venta explícitos
   diaCorte: 1, // 1 = lunes … 7 = domingo (ISO)
@@ -50,9 +64,36 @@ export function porcentajeRacha(numeroVenta) {
   return NIVELES_RACHA[nivelRacha(numeroVenta) - 1];
 }
 
+/** Base vigente de la config; cualquier valor desconocido cae en precio de lista. */
+export function baseComisionDe(config = CONFIG_DEFAULT) {
+  return config?.baseComision === BASE_MONTO_FINANCIADO ? BASE_MONTO_FINANCIADO : BASE_PRECIO_LISTA;
+}
+
+/** Tasa sobre precio de lista de la config, validada (0 < t < 1). */
+export function tasaPrecioListaDe(config = CONFIG_DEFAULT) {
+  const t = Number(config?.tasaPrecioLista);
+  return Number.isFinite(t) && t > 0 && t < 1 ? t : TASA_PRECIO_LISTA_DEFAULT;
+}
+
+/**
+ * Monto sobre el que se calcula la comisión con base 'precioLista': el precio
+ * de lista de la moto más el de su servicio preventivo cuando va incluido.
+ * Ambos a lista: sin el descuento de una promoción vigente.
+ */
+export function montoPrecioLista(moto, incluyeServicio = false) {
+  if (!moto) return 0;
+  return (moto.precioLista ?? moto.precio) + (incluyeServicio ? moto.servicio ?? 0 : 0);
+}
+
 /**
  * Desglose completo de una comisión. `comisionDinamo` es la comisión total que
- * marca el sistema de Dinamo: si viene, manda sobre monto financiado × tasa.
+ * marca el sistema de Dinamo: si viene, manda sobre base × tasa.
+ *
+ * `base` decide de dónde sale la comisión total:
+ * - 'precioLista': `montoBase` (precio de lista + servicio) × `tasaLista`. El
+ *   esquema, el enganche y el monto financiado no intervienen.
+ * - 'montoFinanciado' (o sin `base`, como las comisiones viejas):
+ *   `montoFinanciado` × tasa del esquema.
  */
 export function calcularComision({
   montoFinanciado,
@@ -60,15 +101,22 @@ export function calcularComision({
   numeroVenta,
   tienePromotor,
   comisionDinamo = null,
+  base = BASE_MONTO_FINANCIADO,
+  montoBase = 0,
+  tasaLista = TASA_PRECIO_LISTA_DEFAULT,
 }) {
-  const tasa = tasaPara(esquemaId);
-  const comisionTotal = comisionDinamo > 0 ? comisionDinamo : montoFinanciado * tasa;
+  const porLista = base === BASE_PRECIO_LISTA;
+  const tasa = porLista ? tasaLista : tasaPara(esquemaId);
+  const monto = porLista ? montoBase : montoFinanciado;
+  const comisionTotal = comisionDinamo > 0 ? comisionDinamo : (monto ?? 0) * tasa;
   const nivel = nivelRacha(numeroVenta);
   const pct = NIVELES_RACHA[nivel - 1];
   const comisionVendedor = comisionTotal * pct * DESCUENTO;
   const comisionPromotor = tienePromotor ? comisionTotal * TASA_PROMOTOR * DESCUENTO : 0;
 
   return {
+    base: porLista ? BASE_PRECIO_LISTA : BASE_MONTO_FINANCIADO,
+    montoBase: monto ?? 0,
     tasa,
     comisionTotal,
     nivelRacha: nivel,
@@ -77,6 +125,34 @@ export function calcularComision({
     comisionPromotor,
     netoAdmin: comisionTotal - comisionVendedor - comisionPromotor,
   };
+}
+
+/**
+ * Parámetros de `calcularComision` que salen de una comisión ya guardada, para
+ * recalcularla (cambio de promotor, renumerar) con la misma base con la que se
+ * creó. Las comisiones anteriores al cambio no traen `baseComision`: son de
+ * monto financiado.
+ */
+export function baseGuardada(c) {
+  const porLista = c?.baseComision === BASE_PRECIO_LISTA;
+  return {
+    montoFinanciado: c?.montoFinanciado ?? 0,
+    esquemaId: c?.esquemaId,
+    comisionDinamo: c?.comisionDinamo ?? null,
+    base: porLista ? BASE_PRECIO_LISTA : BASE_MONTO_FINANCIADO,
+    montoBase: porLista ? c.montoBase ?? 0 : 0,
+    tasaLista: porLista ? c.tasa : TASA_PRECIO_LISTA_DEFAULT,
+  };
+}
+
+/**
+ * Monto y etiqueta de la base sobre la que se calculó una comisión guardada,
+ * para mostrarla en tablas: precio de lista (+ servicio) o monto financiado.
+ */
+export function baseMostrada(c) {
+  return c?.baseComision === BASE_PRECIO_LISTA
+    ? { monto: c.montoBase ?? 0, etiqueta: 'Precio de lista' }
+    : { monto: c?.montoFinanciado ?? 0, etiqueta: 'Financiado' };
 }
 
 /** Medianoche local del día que contiene `ts`. */

@@ -69,6 +69,9 @@ const facturacion = (fechaFacturacion, extra = {}) => ({
   incluyeServicio: false,
   motoNombre: 'U2',
   esquemaId: 'motonomina',
+  // Estas pruebas cubren el esquema anterior (monto financiado); el default
+  // nuevo (precio de lista) tiene su propio bloque al final.
+  baseComision: 'montoFinanciado',
   ...extra,
 });
 
@@ -705,5 +708,47 @@ describe('comisión total según Dinamo', () => {
     const [c] = comisionesDe(b.id);
     expect(c.numeroVenta).toBe(1);
     expect(c.comisionVendedor).toBeCloseTo(5393.7 * 0.15 * 0.9575, 6);
+  });
+});
+
+describe('comisión sobre precio de lista (default desde dic 2026)', () => {
+  it('sin base explícita usa la config: precio de lista + servicio × 4 %, sin importar esquema ni enganche', async () => {
+    const cliente = await sembrarCliente();
+    const { baseComision, ...values } = facturacion(at(2026, 12, 10), {
+      motoNombre: 'U5',
+      esquemaId: 'motoxpress',
+      incluyeServicio: true,
+      enganche: null,
+    });
+    expect(baseComision).toBe('montoFinanciado');
+    const c = await db.registrarFacturacion(cliente.id, values, ADMIN);
+    expect(c.baseComision).toBe('precioLista');
+    expect(c.tasa).toBe(0.04);
+    expect(c.montoBase).toBeCloseTo(26145 + 2287, 6);
+    expect(c.comisionTotal).toBeCloseTo((26145 + 2287) * 0.04, 6);
+    expect(c.montoFinanciado).toBeNull();
+  });
+
+  it('respeta la tasa configurada y el cambio de base a monto financiado', async () => {
+    await db.guardarConfigComisiones({ tasaPrecioLista: 0.05 });
+    const a = await sembrarCliente();
+    const { baseComision: _b, ...values } = facturacion(at(2026, 12, 10));
+    const ca = await db.registrarFacturacion(a.id, values, ADMIN);
+    expect(ca.comisionTotal).toBeCloseTo(21945 * 0.05, 6);
+
+    await db.guardarConfigComisiones({ baseComision: 'montoFinanciado' });
+    const b = await sembrarCliente({ phone: '8449999999' });
+    const cb = await db.registrarFacturacion(b.id, values, ADMIN);
+    expect(cb.baseComision).toBe('montoFinanciado');
+    expect(cb.comisionTotal).toBeCloseTo(cb.montoFinanciado * 0.04, 6);
+  });
+
+  it('al editar sin mandar base conserva la de la comisión original', async () => {
+    const cliente = await sembrarCliente();
+    const vieja = await db.registrarFacturacion(cliente.id, facturacion(at(2026, 12, 10)), ADMIN);
+    expect(vieja.baseComision).toBe('montoFinanciado');
+    const { baseComision: _b, ...sinBase } = facturacion(at(2026, 12, 11), { enganche: 4000 });
+    const editada = await db.actualizarFacturacion(vieja.id, sinBase, ADMIN);
+    expect(editada.baseComision).toBe('montoFinanciado');
   });
 });
