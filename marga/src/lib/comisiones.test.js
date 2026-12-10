@@ -15,7 +15,10 @@ import {
   sumarMes,
   agruparPorPago,
   baseComisionDe,
-  tasaPrecioListaDe,
+  tasasPrecioListaDe,
+  tasaPrecioListaPara,
+  categoriaTasa,
+  normalizarTipoVenta,
   montoPrecioLista,
   baseGuardada,
   baseMostrada,
@@ -454,18 +457,31 @@ describe('totalPromotor', () => {
 });
 
 describe('base de comisión', () => {
-  it('por default es precio de lista al 4 %', () => {
+  it('por default es precio de lista: 4 % crédito convencional; 3 % Motoxpress, contado y MSI', () => {
     expect(baseComisionDe({})).toBe('precioLista');
     expect(baseComisionDe(CONFIG_DEFAULT)).toBe('precioLista');
-    expect(tasaPrecioListaDe({})).toBe(0.04);
+    expect(tasaPrecioListaPara({}, 'Crédito', 'motonomina')).toBe(0.04);
+    expect(tasaPrecioListaPara({}, 'Crédito', 'credinamo_flex')).toBe(0.04);
+    expect(tasaPrecioListaPara({}, 'Crédito', 'motoxpress')).toBe(0.03);
+    expect(tasaPrecioListaPara({}, 'Crédito', 'motoxpress_flex')).toBe(0.03);
+    expect(tasaPrecioListaPara({}, 'Contado', '')).toBe(0.03);
+    expect(tasaPrecioListaPara({}, 'MSI', '')).toBe(0.03);
+  });
+
+  it('el tipo de venta vacío o desconocido cuenta como crédito', () => {
+    expect(normalizarTipoVenta('')).toBe('Crédito');
+    expect(normalizarTipoVenta(undefined)).toBe('Crédito');
+    expect(normalizarTipoVenta('credito')).toBe('Crédito');
+    expect(normalizarTipoVenta('contado')).toBe('Contado');
+    expect(normalizarTipoVenta('msi')).toBe('MSI');
+    expect(categoriaTasa('Contado', 'motoxpress')).toBe('contado');
   });
 
   it('se puede volver a monto financiado; valores raros caen en precio de lista', () => {
     expect(baseComisionDe({ baseComision: 'montoFinanciado' })).toBe('montoFinanciado');
     expect(baseComisionDe({ baseComision: 'otra' })).toBe('precioLista');
-    expect(tasaPrecioListaDe({ tasaPrecioLista: 0.05 })).toBe(0.05);
-    expect(tasaPrecioListaDe({ tasaPrecioLista: 0 })).toBe(0.04);
-    expect(tasaPrecioListaDe({ tasaPrecioLista: 4 })).toBe(0.04);
+    const t = tasasPrecioListaDe({ tasasPrecioLista: { convencional: 0.05, contado: 0, msi: 4 } });
+    expect(t).toEqual({ convencional: 0.05, motoxpress: 0.03, contado: 0.03, msi: 0.03 });
   });
 
   it('el precio de lista ignora el descuento de promoción y suma el servicio', () => {
