@@ -453,6 +453,28 @@ export function createSupabaseStore({ url, key }) {
     push,
     dinamo: dinamo.api,
 
+    // --- tarjetas de otros vendedores, que la base ya no deja ver (supabase/marga_rls_vendedor.sql) ---
+    /** Aviso de duplicado contra todos los clientes: `{ alex, duplicado: { client, reason } }`. */
+    async buscarDuplicado(telefono, nombre) {
+      const { data, error } = await sb.rpc('marga_buscar_duplicado', { p_telefono: telefono, p_nombre: nombre });
+      if (error) throw new Error(error.message || 'No se pudo revisar si el cliente ya existe.');
+      return data;
+    },
+    /** «Sustituir» una tarjeta ajena: el servidor comprueba que coincide con lo capturado. */
+    async sustituirAjeno(id, { telefono, nombre }, cambio) {
+      const { data, error } = await sb.rpc('marga_sustituir_cliente', {
+        p_id: id,
+        p_telefono: telefono,
+        p_nombre: nombre,
+        p_cambio: cambio,
+      });
+      if (error) throw new Error(error.message || 'No se pudo sustituir el cliente.');
+      // Ya es de quien la sustituyó: aparece al momento, sin esperar a Realtime.
+      const { id: _id, ...antes } = data ?? {};
+      espejos.clients.poner(id, { ...antes, ...cambio });
+      notify('clients');
+    },
+
     // --- solo administrador (el servidor lo vuelve a comprobar) ---
     /** Resumen de publicidad y agencia: supabase/marga_publicidad.sql. */
     async publicidad(dias = 30) {

@@ -672,6 +672,96 @@ describe('reasignarVendedor y sustituirCliente', () => {
     await db.sustituirCliente(c.id, { motorcycles: 'U2' }, { username: 'promo' }, { vendedor: null });
     expect(store.getClients()[0].createdBy).toBe('Alejandro');
   });
+
+  // Tarjeta de otro vendedor que la base ya no deja ver (supabase/marga_rls_vendedor.sql).
+  const ajena = {
+    id: 'ajena-1',
+    section: 'prospectos',
+    stage: 'primer_contacto',
+    createdBy: 'Alejandro',
+    firstName: 'Daniel',
+    lastName: 'X',
+    phone: '8440000009',
+    notes: 'Llegó',
+  };
+
+  it('sustituye en el servidor una tarjeta que no está en el espejo y la pasa a Procesos', async () => {
+    store.sustituirAjeno = vi.fn(async () => {});
+    await db.sustituirCliente(
+      'ajena-1',
+      { firstName: 'Daniel', lastName: 'X', phone: '844 000 0009', motorcycles: 'U5', notes: 'Lo cerró Manuel' },
+      { username: 'Manuel', role: 'vendedor' },
+      { aProcesos: true, actual: ajena },
+    );
+    expect(store.sustituirAjeno).toHaveBeenCalledTimes(1);
+    const [id, prueba, cambio] = store.sustituirAjeno.mock.calls[0];
+    expect(id).toBe('ajena-1');
+    expect(prueba).toEqual({ telefono: '844 000 0009', nombre: 'Daniel X' });
+    expect(cambio).toMatchObject({
+      createdBy: 'Manuel',
+      motorcycles: 'U5',
+      notes: 'Llegó\nLo cerró Manuel',
+      section: 'procesos',
+      stage: 'credito_por_subir',
+    });
+    expect(typeof cambio.order).toBe('number');
+    expect(cambio.llegoAColumna).toBe(cambio.updatedAt);
+    // Solo los campos que el servidor acepta al sustituir.
+    const permitidos = ['firstName', 'lastName', 'phone', 'saleType', 'creditScheme', 'motorcycles',
+      'prospectTeamSeller', 'folioDinamo', 'notes', 'buroAutorizado', 'updatedAt', 'createdBy',
+      'section', 'stage', 'order', 'llegoAColumna', 'fechaCancelacion'];
+    expect(Object.keys(cambio).every((k) => permitidos.includes(k))).toBe(true);
+    // Avisa al admin que entró un proceso nuevo, como al moverla a mano.
+    expect(store.getNotificaciones().some((n) => n.clienteId === 'ajena-1' && n.tipo === 'proceso_nuevo')).toBe(true);
+  });
+
+  it('una tarjeta ajena cancelada pasa a Procesos y se le borra la fecha de cancelación', async () => {
+    store.sustituirAjeno = vi.fn(async () => {});
+    await db.sustituirCliente(
+      'ajena-1',
+      { phone: '8440000009' },
+      { username: 'Manuel' },
+      { aProcesos: true, actual: { ...ajena, section: 'cancelados', stage: '', fechaCancelacion: 1 } },
+    );
+    const cambio = store.sustituirAjeno.mock.calls[0][2];
+    expect(cambio.section).toBe('procesos');
+    expect(cambio.fechaCancelacion).toBeNull();
+  });
+
+  it('sin la función del servidor (demo) una tarjeta fuera del espejo da error', async () => {
+    delete store.sustituirAjeno;
+    await expect(
+      db.sustituirCliente('ajena-1', { phone: '8440000009' }, { username: 'Manuel' }, { actual: ajena }),
+    ).rejects.toThrow('El cliente ya no existe.');
+  });
+});
+
+describe('buscarDuplicadoServidor', () => {
+  it('sin la función en el store (demo) no busca', async () => {
+    delete store.buscarDuplicado;
+    expect(await db.buscarDuplicadoServidor({ phone: '8440000009' })).toBeNull();
+  });
+
+  it('tarjeta de Alex con el mismo teléfono: bloquea', async () => {
+    store.buscarDuplicado = vi.fn(async () => ({ alex: { id: 'alex-1', phone: '8440000009' }, duplicado: null }));
+    const r = await db.buscarDuplicadoServidor({ firstName: 'Daniel', lastName: 'X', phone: '8440000009' });
+    expect(store.buscarDuplicado).toHaveBeenCalledWith('8440000009', 'Daniel X');
+    expect(r).toEqual({ client: { id: 'alex-1', phone: '8440000009' }, reason: 'teléfono', bloquea: true });
+  });
+
+  it('duplicado de otro vendedor: lo regresa con su razón', async () => {
+    store.buscarDuplicado = vi.fn(async () => ({ alex: null, duplicado: { client: { id: 'b-1' }, reason: 'nombre' } }));
+    expect(await db.buscarDuplicadoServidor({ firstName: 'Daniel' })).toEqual({ client: { id: 'b-1' }, reason: 'nombre' });
+  });
+
+  it('sin coincidencias, o si el servidor falla, no detiene la captura', async () => {
+    store.buscarDuplicado = vi.fn(async () => ({ alex: null, duplicado: null }));
+    expect(await db.buscarDuplicadoServidor({ phone: '1' })).toBeNull();
+    store.buscarDuplicado = vi.fn(async () => {
+      throw new Error('Could not find the function');
+    });
+    expect(await db.buscarDuplicadoServidor({ phone: '1' })).toBeNull();
+  });
 });
 
 describe('comisión total según Dinamo', () => {

@@ -252,21 +252,57 @@ export async function reasignarVendedor(id, nuevoVendedor, actor = null) {
  * `vendedor`: a quién queda (por omisión, quien captura); `null` conserva el
  * dueño actual (lo usa el promotor, que no es vendedor).
  */
-export async function sustituirCliente(id, values, actor = null, { aProcesos = false, vendedor } = {}) {
-  const current = store.getClients().find((c) => c.id === id);
+export async function sustituirCliente(id, values, actor = null, { aProcesos = false, vendedor, actual } = {}) {
+  const enEspejo = store.getClients().find((c) => c.id === id);
+  // `actual`: tarjeta de otro vendedor que este no ve (la regresó buscarDuplicadoServidor). Se sustituye
+  // en el servidor, que comprueba que coincide con lo capturado (supabase/marga_rls_vendedor.sql).
+  const current = enEspejo ?? (actual?.id === id ? actual : null);
   if (!current) throw new Error('El cliente ya no existe.');
   const nuevo = vendedor === undefined ? (actor?.username ?? '') : String(vendedor ?? '').trim();
   const patch = { ...datosDeSustitucion(values, current), updatedAt: now() };
   if (nuevo && nuevo !== (current.createdBy ?? '')) {
     Object.assign(patch, parcheReasignacion({ ...current, ...patch }, nuevo));
   }
+  const mover = aProcesos && current.section !== 'procesos' && current.section !== 'ventas';
+  if (!enEspejo) {
+    if (typeof store.sustituirAjeno !== 'function') throw new Error('El cliente ya no existe.');
+    const movimiento = mover ? parcheMovimiento(current, 'prospectos', 'proceso_comenzado') : null;
+    const cambio = movimiento ? { ...patch, ...movimiento.patch } : patch;
+    const prueba = { telefono: values?.phone ?? '', nombre: `${values?.firstName ?? ''} ${values?.lastName ?? ''}`.trim() };
+    await store.sustituirAjeno(id, prueba, cambio);
+    if (patch.createdBy !== undefined && current.comisionId && store.getComisiones().some((c) => c.id === current.comisionId)) {
+      await store.patchComision(current.comisionId, { vendedor: nuevo });
+    }
+    if (movimiento) await avisarMovimiento(id, { ...current, ...patch }, movimiento.target, actor);
+    return;
+  }
   await store.patchClient(id, patch);
   if (patch.createdBy !== undefined && current.comisionId && store.getComisiones().some((c) => c.id === current.comisionId)) {
     await store.patchComision(current.comisionId, { vendedor: nuevo });
   }
-  if (aProcesos && current.section !== 'procesos' && current.section !== 'ventas') {
+  if (mover) {
     await moveClient(id, 'prospectos', 'proceso_comenzado', actor);
   }
+}
+
+/**
+ * Aviso de duplicado contra TODOS los clientes, también los de otros vendedores que la base ya no le
+ * deja ver a este (supabase/marga_rls_vendedor.sql). Regresa `{ client, reason, bloquea }` como
+ * findDuplicate / tarjetaDeAlexPorTelefono, o null. Si el servidor no tiene la función (demo, o el SQL
+ * aún no se aplica) o falla, regresa null: el aviso se queda con lo que ya revisó la app.
+ */
+export async function buscarDuplicadoServidor(values) {
+  if (typeof store.buscarDuplicado !== 'function') return null;
+  const nombre = `${values?.firstName ?? ''} ${values?.lastName ?? ''}`.trim();
+  let r;
+  try {
+    r = await store.buscarDuplicado(values?.phone ?? '', nombre);
+  } catch {
+    return null;
+  }
+  if (r?.alex?.id) return { client: r.alex, reason: 'teléfono', bloquea: true };
+  if (r?.duplicado?.client?.id) return { client: r.duplicado.client, reason: r.duplicado.reason };
+  return null;
 }
 
 /**
@@ -307,10 +343,17 @@ export async function deleteClient(id, actor = null) {
  * when a client first lands in "Ventas concretadas".
  */
 export async function moveClient(id, toSection, toStage, actor = null) {
-  const target = resolveTransition(toSection, toStage);
   const current = store.getClients().find((c) => c.id === id);
-  if (!current) return target;
+  if (!current) return resolveTransition(toSection, toStage);
+  const { target, patch } = parcheMovimiento(current, toSection, toStage);
+  await store.patchClient(id, patch);
+  await avisarMovimiento(id, current, target, actor);
+  return target;
+}
 
+/** El cambio de una tarjeta al moverla: columna, orden al final de ella y sellos de fecha. */
+function parcheMovimiento(current, toSection, toStage) {
+  const target = resolveTransition(toSection, toStage);
   const patch = {
     section: target.section,
     stage: target.stage,
@@ -329,8 +372,11 @@ export async function moveClient(id, toSection, toStage, actor = null) {
   if (current.section === 'cancelados' && target.section !== 'cancelados') {
     patch.fechaCancelacion = null;
   }
-  await store.patchClient(id, patch);
+  return { target, patch };
+}
 
+/** Avisos de un movimiento (`current` = la tarjeta antes de moverla). */
+async function avisarMovimiento(id, current, target, actor) {
   const destinatario = current.createdBy;
   const nombre = nombreDe(current);
   const quien = actor?.username ?? '';
@@ -359,7 +405,6 @@ export async function moveClient(id, toSection, toStage, actor = null) {
       clienteId: id,
     });
   }
-  return target;
 }
 
 /**
