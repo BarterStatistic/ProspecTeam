@@ -712,7 +712,7 @@ describe('comisión total según Dinamo', () => {
 });
 
 describe('comisión sobre precio de lista (default desde dic 2026)', () => {
-  it('sin base explícita usa la config: precio de lista + servicio × 4 %, sin importar esquema ni enganche', async () => {
+  it('sin base explícita usa la config: precio de lista + servicio × 3 % en Motoxpress, sin enganche', async () => {
     const cliente = await sembrarCliente();
     const { baseComision, ...values } = facturacion(at(2026, 12, 10), {
       motoNombre: 'U5',
@@ -723,14 +723,17 @@ describe('comisión sobre precio de lista (default desde dic 2026)', () => {
     expect(baseComision).toBe('montoFinanciado');
     const c = await db.registrarFacturacion(cliente.id, values, ADMIN);
     expect(c.baseComision).toBe('precioLista');
-    expect(c.tasa).toBe(0.04);
+    expect(c.tasa).toBe(0.03);
+    expect(c.tipoVenta).toBe('Crédito');
     expect(c.montoBase).toBeCloseTo(26145 + 2287, 6);
-    expect(c.comisionTotal).toBeCloseTo((26145 + 2287) * 0.04, 6);
+    expect(c.comisionTotal).toBeCloseTo((26145 + 2287) * 0.03, 6);
     expect(c.montoFinanciado).toBeNull();
   });
 
   it('respeta la tasa configurada y el cambio de base a monto financiado', async () => {
-    await db.guardarConfigComisiones({ tasaPrecioLista: 0.05 });
+    await db.guardarConfigComisiones({
+      tasasPrecioLista: { convencional: 0.05, motoxpress: 0.03, contado: 0.03, msi: 0.03 },
+    });
     const a = await sembrarCliente();
     const { baseComision: _b, ...values } = facturacion(at(2026, 12, 10));
     const ca = await db.registrarFacturacion(a.id, values, ADMIN);
@@ -750,5 +753,27 @@ describe('comisión sobre precio de lista (default desde dic 2026)', () => {
     const { baseComision: _b, ...sinBase } = facturacion(at(2026, 12, 11), { enganche: 4000 });
     const editada = await db.actualizarFacturacion(vieja.id, sinBase, ADMIN);
     expect(editada.baseComision).toBe('montoFinanciado');
+  });
+
+  it('contado y MSI van al 3 % sin esquema; el tipo sale de la tarjeta si no viene', async () => {
+    const a = await sembrarCliente({ saleType: 'Contado', creditScheme: '' });
+    const { baseComision: _b, esquemaId: _e, ...values } = facturacion(at(2026, 12, 10), { enganche: null });
+    const ca = await db.registrarFacturacion(a.id, values, ADMIN);
+    expect(ca.tipoVenta).toBe('Contado');
+    expect(ca.esquemaId).toBe('');
+    expect(ca.tasa).toBe(0.03);
+    expect(ca.comisionTotal).toBeCloseTo(21945 * 0.03, 6);
+
+    const b = await sembrarCliente({ phone: '8449999998' });
+    const cb = await db.registrarFacturacion(b.id, { ...values, tipoVenta: 'MSI' }, ADMIN);
+    expect(cb.tipoVenta).toBe('MSI');
+    expect(cb.tasa).toBe(0.03);
+  });
+
+  it('monto financiado no aplica a contado', async () => {
+    const a = await sembrarCliente();
+    await expect(
+      db.registrarFacturacion(a.id, facturacion(at(2026, 12, 10), { tipoVenta: 'Contado' }), ADMIN),
+    ).rejects.toThrow('solo aplica a ventas a crédito');
   });
 });

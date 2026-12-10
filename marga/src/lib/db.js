@@ -14,7 +14,9 @@ import {
   baseComisionDe,
   baseGuardada,
   montoPrecioLista,
-  tasaPrecioListaDe,
+  tasaPrecioListaPara,
+  normalizarTipoVenta,
+  TIPO_CREDITO,
   calcularComision,
   mesVenta,
   fechaPago,
@@ -509,18 +511,29 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
     ? baseComisionDe({ baseComision: values.baseComision })
     : baseComisionDe(config);
   const porLista = base === BASE_PRECIO_LISTA;
+  // Contado y MSI no llevan esquema de crédito ni financiamiento.
+  // Sin tipo en `values` se toma el de la tarjeta (`saleType`).
+  const tipoVenta = normalizarTipoVenta(values.tipoVenta ?? cliente.saleType);
+  const esCredito = tipoVenta === TIPO_CREDITO;
+  if (!esCredito && !porLista) {
+    throw new Error('El esquema anterior (monto financiado) solo aplica a ventas a crédito.');
+  }
+  const esquemaId = esCredito ? values.esquemaId : '';
+  if (esCredito && !esquemaId) throw new Error('Selecciona el esquema de crédito.');
   // Con base precio de lista el enganche es solo informativo: puede venir
   // vacío, y un enganche fuera de las bandas del esquema no bloquea la venta.
   let fin = null;
-  try {
-    fin = calcularFinanciamiento({
-      motoNombre: values.motoNombre,
-      incluyeServicio: values.incluyeServicio,
-      esquemaId: values.esquemaId,
-      enganche: values.enganche,
-    });
-  } catch (e) {
-    if (!porLista) throw e;
+  if (esCredito) {
+    try {
+      fin = calcularFinanciamiento({
+        motoNombre: values.motoNombre,
+        incluyeServicio: values.incluyeServicio,
+        esquemaId,
+        enganche: values.enganche,
+      });
+    } catch (e) {
+      if (!porLista) throw e;
+    }
   }
   if (porLista && !(values.enganche > 0)) fin = null;
   const servicio = values.incluyeServicio ? precioServicio(moto) : 0;
@@ -529,12 +542,12 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
   const com = calcularComision({
     comisionDinamo,
     montoFinanciado: fin?.montoFinanciado ?? 0,
-    esquemaId: values.esquemaId,
+    esquemaId,
     numeroVenta,
     tienePromotor: !!promotor,
     base,
     montoBase: montoPrecioLista(moto, !!values.incluyeServicio),
-    tasaLista: tasaPrecioListaDe(config),
+    tasaLista: tasaPrecioListaPara(config, tipoVenta, esquemaId),
   });
 
   return {
@@ -547,7 +560,8 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
     precioLista: moto.precioLista ?? moto.precio,
     incluyeServicio: !!values.incluyeServicio,
     servicioPreventivo: servicio,
-    esquemaId: values.esquemaId,
+    tipoVenta,
+    esquemaId,
     enganche: values.enganche > 0 ? values.enganche : null,
     enganchePct: fin?.enganchePct ?? null,
     plazoMax: fin?.plazoMax ?? null,
@@ -686,6 +700,8 @@ export async function actualizarFacturacion(comisionId, values, actor = null) {
       ...values,
       comisionDinamo,
       baseComision: values.baseComision ?? previa.baseComision ?? BASE_MONTO_FINANCIADO,
+      // Las comisiones previas al tipo de venta eran todas a crédito.
+      tipoVenta: values.tipoVenta ?? previa.tipoVenta ?? TIPO_CREDITO,
     },
     config,
     numeroVenta,

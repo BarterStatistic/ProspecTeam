@@ -7,7 +7,11 @@ import {
   BASE_MONTO_FINANCIADO,
   baseComisionDe,
   montoPrecioLista,
-  tasaPrecioListaDe,
+  tasaPrecioListaPara,
+  normalizarTipoVenta,
+  categoriaTasa,
+  TIPOS_VENTA,
+  TIPO_CREDITO,
   calcularComision,
   fechaPago,
   mesVenta,
@@ -26,6 +30,12 @@ function opcionesMoto() {
   return MODELS.map((m) => ({ value: m.nombre, label: m.nombre }));
 }
 const ESQUEMA_OPTIONS = SCHEME_IDS.map((id) => ({ value: id, label: SCHEMES[id].label }));
+/** "crédito convencional", "Motoxpress", "contado" o "MSI", para el texto de ayuda. */
+function etiquetaCategoria(tipoVenta, esquemaId) {
+  const cat = categoriaTasa(tipoVenta, esquemaId);
+  return { convencional: 'crédito convencional', motoxpress: 'Motoxpress', contado: 'contado', msi: 'MSI' }[cat];
+}
+const TIPO_VENTA_OPTIONS = TIPOS_VENTA.map((t) => ({ value: t, label: t }));
 const BASE_OPTIONS = [
   { value: BASE_PRECIO_LISTA, label: 'Precio de lista (+ servicio)' },
   { value: BASE_MONTO_FINANCIADO, label: 'Monto financiado (esquema anterior)' },
@@ -68,6 +78,9 @@ export default function FacturacionModal({ cliente, onClose }) {
   const [incluyeServicio, setIncluyeServicio] = useState(false);
   const [motoNombre, setMotoNombre] = useState('');
   const [esquemaId, setEsquemaId] = useState('');
+  // Crédito / Contado / MSI: decide la tasa sobre precio de lista. Default: el
+  // tipo de la tarjeta; al editar, el de la comisión (las viejas eran crédito).
+  const [tipoVenta, setTipoVenta] = useState(TIPO_CREDITO);
   // Sobre qué se calcula la comisión. Default: la base de Reglas de comisiones;
   // al editar, la base con la que se creó la comisión (las viejas no la
   // guardan: son de monto financiado).
@@ -97,6 +110,11 @@ export default function FacturacionModal({ cliente, onClose }) {
         ? comisionPrevia.baseComision ?? BASE_MONTO_FINANCIADO
         : baseComisionDe(configComisiones),
     );
+    setTipoVenta(
+      comisionPrevia
+        ? comisionPrevia.tipoVenta ?? TIPO_CREDITO
+        : normalizarTipoVenta(cliente.saleType),
+    );
     setIncluyeServicio(comisionPrevia?.incluyeServicio ?? false);
     setMotoNombre(comisionPrevia?.moto ?? motoInicial(cliente));
     setEsquemaId(
@@ -123,8 +141,13 @@ export default function FacturacionModal({ cliente, onClose }) {
   const preview = useMemo(() => {
     const monto = Number(enganche);
     const porLista = baseComision === BASE_PRECIO_LISTA;
-    if (!motoNombre || !esquemaId || !fechaFacturacion) return { error: '' };
-    const hayEnganche = Number.isFinite(monto) && monto > 0;
+    const esCredito = tipoVenta === TIPO_CREDITO;
+    if (!motoNombre || (esCredito && !esquemaId) || !fechaFacturacion) return { error: '' };
+    if (!esCredito && !porLista) {
+      return { error: 'El esquema anterior (monto financiado) solo aplica a ventas a crédito.' };
+    }
+    const esquema = esCredito ? esquemaId : '';
+    const hayEnganche = esCredito && Number.isFinite(monto) && monto > 0;
     if (!porLista && !hayEnganche) {
       // No es un error de cálculo (rango/banda): es que todavía no hay
       // enganche capturado. Se marca `esVacio` para que la vista solo lo
@@ -142,7 +165,7 @@ export default function FacturacionModal({ cliente, onClose }) {
           fin = calcularFinanciamiento({
             motoNombre,
             incluyeServicio,
-            esquemaId,
+            esquemaId: esquema,
             enganche: monto,
           });
         } catch (e) {
@@ -183,12 +206,12 @@ export default function FacturacionModal({ cliente, onClose }) {
       const com = calcularComision({
         comisionDinamo: dinamo,
         montoFinanciado: fin?.montoFinanciado ?? 0,
-        esquemaId,
+        esquemaId: esquema,
         numeroVenta,
         tienePromotor: !!cliente.promotorEncargado,
         base: baseComision,
         montoBase: montoPrecioLista(moto, incluyeServicio),
-        tasaLista: tasaPrecioListaDe(configComisiones),
+        tasaLista: tasaPrecioListaPara(configComisiones, tipoVenta, esquema),
       });
       return {
         error: '',
@@ -207,6 +230,7 @@ export default function FacturacionModal({ cliente, onClose }) {
   }, [
     motoNombre,
     esquemaId,
+    tipoVenta,
     enganche,
     incluyeServicio,
     baseComision,
@@ -222,6 +246,7 @@ export default function FacturacionModal({ cliente, onClose }) {
 
   const puedeGuardar = !!preview.com && !preview.error && !guardando;
   const porLista = baseComision === BASE_PRECIO_LISTA;
+  const esCredito = tipoVenta === TIPO_CREDITO;
 
   async function guardar() {
     if (!puedeGuardar) return;
@@ -232,7 +257,8 @@ export default function FacturacionModal({ cliente, onClose }) {
       enganche: Number(enganche) > 0 ? Number(enganche) : null,
       incluyeServicio,
       motoNombre,
-      esquemaId,
+      tipoVenta,
+      esquemaId: esCredito ? esquemaId : '',
       baseComision,
       comisionDinamo: comisionDinamo === '' ? null : Number(comisionDinamo),
       // Solo viaja cuando el punto de racha fue corregido a mano; en blanco,
@@ -299,6 +325,17 @@ export default function FacturacionModal({ cliente, onClose }) {
             placeholder="Selecciona el modelo"
           />
           <Select
+            label="Tipo de venta"
+            required
+            options={TIPO_VENTA_OPTIONS}
+            value={tipoVenta}
+            onChange={(e) => setTipoVenta(e.target.value)}
+            placeholder={null}
+          />
+        </div>
+
+        {esCredito && (
+          <Select
             label="Esquema de crédito"
             required
             options={ESQUEMA_OPTIONS}
@@ -306,7 +343,7 @@ export default function FacturacionModal({ cliente, onClose }) {
             onChange={(e) => setEsquemaId(e.target.value)}
             placeholder="Selecciona el esquema"
           />
-        </div>
+        )}
 
         <div>
           <Select
@@ -320,12 +357,13 @@ export default function FacturacionModal({ cliente, onClose }) {
           <p className="mt-1 text-xs text-ink-faint">
             {porLista
               ? `Precio de lista de la moto, más el servicio si va incluido, × ${formatPct(
-                  tasaPrecioListaDe(configComisiones) * 100,
-                )}. El esquema, el enganche y las parcialidades no cambian la comisión.`
+                  tasaPrecioListaPara(configComisiones, tipoVenta, esCredito ? esquemaId : '') * 100,
+                )} (${etiquetaCategoria(tipoVenta, esCredito ? esquemaId : '')}). El enganche y las parcialidades no cambian la comisión.`
               : 'Esquema anterior: monto financiado × 3 % (Motoxpress) o 4 % (resto).'}
           </p>
         </div>
 
+        {esCredito && (
         <Input
           label={porLista ? 'Enganche (pesos, opcional)' : 'Enganche (pesos)'}
           type="number"
@@ -340,6 +378,7 @@ export default function FacturacionModal({ cliente, onClose }) {
           onBlur={() => setEngancheTocado(true)}
           placeholder="Ej. 15000"
         />
+        )}
 
         <Checkbox
           checked={incluyeServicio}

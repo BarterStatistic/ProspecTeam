@@ -4,8 +4,9 @@
 // Fórmula, de arriba hacia abajo:
 //   comisionTotal    = según la base vigente (config.baseComision):
 //                      · 'precioLista' (default desde dic 2026):
-//                        (precio de lista + servicio si va incluido) × tasaPrecioLista,
-//                        sin importar esquema, enganche ni parcialidades
+//                        (precio de lista + servicio si va incluido) × tasa del
+//                        tipo de venta (4 % crédito convencional; 3 % Motoxpress,
+//                        contado y MSI), sin importar enganche ni parcialidades
 //                      · 'montoFinanciado' (esquema anterior):
 //                        montoFinanciado × (0.03 motoxpress | 0.04 resto)
 //                      o la cifra de Dinamo capturada al facturar
@@ -36,12 +37,37 @@ export const PROMOTOR_DEFAULT = 'Braulio Acosta';
 export const BASE_PRECIO_LISTA = 'precioLista';
 export const BASE_MONTO_FINANCIADO = 'montoFinanciado';
 
-/** Tasa por default sobre el precio de lista (editable en Reglas de comisiones). */
+/** Tasa sobre precio de lista de una venta a crédito convencional. */
 export const TASA_PRECIO_LISTA_DEFAULT = 0.04;
+
+/** Tipos de venta, con la misma etiqueta que guarda la tarjeta (`saleType`). */
+export const TIPO_CREDITO = 'Crédito';
+export const TIPO_CONTADO = 'Contado';
+export const TIPO_MSI = 'MSI';
+export const TIPOS_VENTA = [TIPO_CREDITO, TIPO_CONTADO, TIPO_MSI];
+
+/**
+ * Tasas sobre precio de lista por categoría de venta (editables en Reglas de
+ * comisiones): crédito convencional 4 %; Motoxpress, contado y MSI 3 %.
+ */
+export const TASAS_PRECIO_LISTA_DEFAULT = {
+  convencional: 0.04,
+  motoxpress: 0.03,
+  contado: 0.03,
+  msi: 0.03,
+};
+
+/** Etiquetas de cada categoría de tasa, en el orden en que se muestran. */
+export const CATEGORIAS_TASA = [
+  { clave: 'convencional', etiqueta: 'Crédito convencional' },
+  { clave: 'motoxpress', etiqueta: 'Motoxpress' },
+  { clave: 'contado', etiqueta: 'Contado' },
+  { clave: 'msi', etiqueta: 'MSI' },
+];
 
 export const CONFIG_DEFAULT = {
   baseComision: BASE_PRECIO_LISTA, // 'precioLista' | 'montoFinanciado'
-  tasaPrecioLista: TASA_PRECIO_LISTA_DEFAULT, // fracción: 0.04 = 4 %
+  tasasPrecioLista: TASAS_PRECIO_LISTA_DEFAULT, // fracciones: 0.04 = 4 %
   diaInicioMes: 1, // 1..28 — regla de respaldo para días sin mes de venta registrado
   periodosVenta: [], // [{ id, clave: 'YYYY-MM', inicio, fin }] — meses de venta explícitos
   diaCorte: 1, // 1 = lunes … 7 = domingo (ISO)
@@ -69,10 +95,43 @@ export function baseComisionDe(config = CONFIG_DEFAULT) {
   return config?.baseComision === BASE_MONTO_FINANCIADO ? BASE_MONTO_FINANCIADO : BASE_PRECIO_LISTA;
 }
 
-/** Tasa sobre precio de lista de la config, validada (0 < t < 1). */
-export function tasaPrecioListaDe(config = CONFIG_DEFAULT) {
-  const t = Number(config?.tasaPrecioLista);
-  return Number.isFinite(t) && t > 0 && t < 1 ? t : TASA_PRECIO_LISTA_DEFAULT;
+/**
+ * Tipo de venta normalizado ('Crédito' | 'Contado' | 'MSI'). Vacío o
+ * desconocido cuenta como crédito, que es como se facturaba antes.
+ */
+export function normalizarTipoVenta(valor) {
+  const v = String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim()
+    .toLowerCase();
+  if (v === 'contado') return TIPO_CONTADO;
+  if (v === 'msi') return TIPO_MSI;
+  return TIPO_CREDITO;
+}
+
+/** Categoría de tasa de una venta: contado, msi, motoxpress o convencional. */
+export function categoriaTasa(tipoVenta, esquemaId) {
+  const tipo = normalizarTipoVenta(tipoVenta);
+  if (tipo === TIPO_CONTADO) return 'contado';
+  if (tipo === TIPO_MSI) return 'msi';
+  return String(esquemaId ?? '').startsWith('motoxpress') ? 'motoxpress' : 'convencional';
+}
+
+/** Tasas sobre precio de lista de la config, cada una validada (0 < t < 1). */
+export function tasasPrecioListaDe(config = CONFIG_DEFAULT) {
+  const guardadas = config?.tasasPrecioLista ?? {};
+  return Object.fromEntries(
+    Object.entries(TASAS_PRECIO_LISTA_DEFAULT).map(([clave, def]) => {
+      const t = Number(guardadas[clave]);
+      return [clave, Number.isFinite(t) && t > 0 && t < 1 ? t : def];
+    }),
+  );
+}
+
+/** Tasa sobre precio de lista que le toca a una venta según su tipo y esquema. */
+export function tasaPrecioListaPara(config, tipoVenta, esquemaId) {
+  return tasasPrecioListaDe(config)[categoriaTasa(tipoVenta, esquemaId)];
 }
 
 /**
