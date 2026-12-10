@@ -17,6 +17,7 @@ import {
   TASA_PROMOTOR,
   TODO_EL_HISTORICO,
   mesesDisponibles,
+  baseMostrada,
 } from '../lib/comisiones.js';
 import { formatMXN, formatDate, formatDateShort } from '../lib/format.js';
 import Card from '../components/ui/Card.jsx';
@@ -126,7 +127,7 @@ export default function ComisionesView() {
         (acc, c) => ({
           ingreso: acc.ingreso + c.comisionTotal,
           neto: acc.neto + c.netoAdmin,
-          financiado: acc.financiado + c.montoFinanciado,
+          financiado: acc.financiado + (c.montoFinanciado ?? 0),
           vendedor: acc.vendedor + c.comisionVendedor,
           promotor: acc.promotor + (c.comisionPromotor ?? 0),
           conPromotor: acc.conPromotor + (c.promotor ? 1 : 0),
@@ -417,10 +418,10 @@ export default function ComisionesView() {
                         <>
                           <div className="mt-2 flex items-end justify-between gap-3 border-t border-white/5 pt-2">
                             <dl className="grid grid-cols-3 gap-x-3 gap-y-0.5 text-xs">
-                              <dt className="text-ink-faint">Financiado</dt>
+                              <dt className="text-ink-faint">{baseMostrada(c).etiqueta}</dt>
                               <dt className="text-ink-faint">Comisión total</dt>
                               <dt className="text-ink-faint">Ingreso admin</dt>
-                              <dd className="text-sky2">{formatMXN(c.montoFinanciado)}</dd>
+                              <dd className="text-sky2">{formatMXN(baseMostrada(c).monto)}</dd>
                               <dd className="text-ink-muted">{formatMXN(c.comisionTotal)}</dd>
                               <dd className="font-semibold text-state-success">{formatMXN(c.netoAdmin)}</dd>
                             </dl>
@@ -481,7 +482,7 @@ export default function ComisionesView() {
                       {admin && <th className="py-2 pr-3 font-medium">Promotor (10 %)</th>}
                       <th className="py-2 pr-3 font-medium">Moto</th>
                       {admin && (
-                        <th className="py-2 pr-3 text-right font-medium">Monto financiado</th>
+                        <th className="py-2 pr-3 text-right font-medium">Base comisión</th>
                       )}
                       {admin && (
                         <th className="py-2 pr-3 text-right font-medium">Comisión total</th>
@@ -523,7 +524,10 @@ export default function ComisionesView() {
                         <td className="break-words py-2 pr-3 text-ink-muted">{c.moto}</td>
                         {admin && (
                           <td className="py-2 pr-3 text-right text-sky2">
-                            {formatMXN(c.montoFinanciado)}
+                            {formatMXN(baseMostrada(c).monto)}
+                            <span className="block text-[10px] text-ink-faint">
+                              {baseMostrada(c).etiqueta}
+                            </span>
                           </td>
                         )}
                         {admin && (

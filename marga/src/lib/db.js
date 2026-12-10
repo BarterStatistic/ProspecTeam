@@ -9,6 +9,12 @@ import { store } from './store/index.js';
 import { calcularFinanciamiento, precioServicio } from './cotizador.js';
 import {
   CONFIG_DEFAULT,
+  BASE_PRECIO_LISTA,
+  BASE_MONTO_FINANCIADO,
+  baseComisionDe,
+  baseGuardada,
+  montoPrecioLista,
+  tasaPrecioListaDe,
   calcularComision,
   mesVenta,
   fechaPago,
@@ -196,11 +202,9 @@ export async function updateClient(id, patch, actor = null) {
         .find((c) => c.id === current.comisionId);
       if (comisionPrevia) {
         const recalc = calcularComision({
-          montoFinanciado: comisionPrevia.montoFinanciado,
-          esquemaId: comisionPrevia.esquemaId,
+          ...baseGuardada(comisionPrevia),
           numeroVenta: comisionPrevia.numeroVenta,
           tienePromotor: !!promotorNuevo,
-          comisionDinamo: comisionPrevia.comisionDinamo,
         });
         await store.patchComision(current.comisionId, {
           promotor: promotorNuevo,
@@ -499,20 +503,38 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
   const moto = motoPorNombre(values.motoNombre);
   if (!moto) throw new Error(`La moto "${values.motoNombre}" no está en el catálogo.`);
 
-  const fin = calcularFinanciamiento({
-    motoNombre: values.motoNombre,
-    incluyeServicio: values.incluyeServicio,
-    esquemaId: values.esquemaId,
-    enganche: values.enganche,
-  });
+  // La base viene del modal (default: la de la configuración; al editar, la
+  // de la comisión original). Sin valor válido, manda la configuración.
+  const base = values.baseComision
+    ? baseComisionDe({ baseComision: values.baseComision })
+    : baseComisionDe(config);
+  const porLista = base === BASE_PRECIO_LISTA;
+  // Con base precio de lista el enganche es solo informativo: puede venir
+  // vacío, y un enganche fuera de las bandas del esquema no bloquea la venta.
+  let fin = null;
+  try {
+    fin = calcularFinanciamiento({
+      motoNombre: values.motoNombre,
+      incluyeServicio: values.incluyeServicio,
+      esquemaId: values.esquemaId,
+      enganche: values.enganche,
+    });
+  } catch (e) {
+    if (!porLista) throw e;
+  }
+  if (porLista && !(values.enganche > 0)) fin = null;
+  const servicio = values.incluyeServicio ? precioServicio(moto) : 0;
   const promotor = cliente.promotorEncargado ?? '';
   const comisionDinamo = values.comisionDinamo > 0 ? values.comisionDinamo : null;
   const com = calcularComision({
     comisionDinamo,
-    montoFinanciado: fin.montoFinanciado,
+    montoFinanciado: fin?.montoFinanciado ?? 0,
     esquemaId: values.esquemaId,
     numeroVenta,
     tienePromotor: !!promotor,
+    base,
+    montoBase: montoPrecioLista(moto, !!values.incluyeServicio),
+    tasaLista: tasaPrecioListaDe(config),
   });
 
   return {
@@ -522,15 +544,17 @@ function construirComision({ cliente, values, config, numeroVenta, id, actor }) 
     vendedor: cliente.createdBy ?? '',
     promotor,
     moto: values.motoNombre,
-    precioLista: moto.precio,
+    precioLista: moto.precioLista ?? moto.precio,
     incluyeServicio: !!values.incluyeServicio,
-    servicioPreventivo: values.incluyeServicio ? precioServicio(moto) : 0,
+    servicioPreventivo: servicio,
     esquemaId: values.esquemaId,
-    enganche: values.enganche,
-    enganchePct: fin.enganchePct,
-    plazoMax: fin.plazoMax,
-    parcialidad: fin.parcialidad,
-    montoFinanciado: fin.montoFinanciado,
+    enganche: values.enganche > 0 ? values.enganche : null,
+    enganchePct: fin?.enganchePct ?? null,
+    plazoMax: fin?.plazoMax ?? null,
+    parcialidad: fin?.parcialidad ?? null,
+    montoFinanciado: fin?.montoFinanciado ?? null,
+    baseComision: com.base,
+    montoBase: com.montoBase,
     tasa: com.tasa,
     comisionTotal: com.comisionTotal,
     comisionDinamo,
@@ -656,7 +680,13 @@ export async function actualizarFacturacion(comisionId, values, actor = null) {
 
   const comision = construirComision({
     cliente,
-    values: { ...values, comisionDinamo },
+    // Sin base explícita, la edición conserva la base con la que se creó la
+    // comisión (las anteriores al cambio de dic 2026 son de monto financiado).
+    values: {
+      ...values,
+      comisionDinamo,
+      baseComision: values.baseComision ?? previa.baseComision ?? BASE_MONTO_FINANCIADO,
+    },
     config,
     numeroVenta,
     id: comisionId,
@@ -726,11 +756,9 @@ function patchesRenumerar(lista, claveMes) {
       const numeroVenta = i + 1;
       if (c.numeroVenta === numeroVenta) return;
       const recalc = calcularComision({
-        montoFinanciado: c.montoFinanciado,
-        esquemaId: c.esquemaId,
+        ...baseGuardada(c),
         numeroVenta,
         tienePromotor: !!c.promotor,
-        comisionDinamo: c.comisionDinamo,
       });
       patches.push({
         id: c.id,

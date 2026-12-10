@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useData } from '../../context/DataContext.jsx';
-import { mesVenta } from '../../lib/comisiones.js';
+import {
+  BASE_PRECIO_LISTA,
+  BASE_MONTO_FINANCIADO,
+  baseComisionDe,
+  mesVenta,
+  tasaPrecioListaDe,
+} from '../../lib/comisiones.js';
 import { toDateInput, fromDateInput } from '../../lib/format.js';
 import Card from '../ui/Card.jsx';
 import Button from '../ui/Button.jsx';
@@ -33,6 +39,41 @@ const uuid = () =>
 function diaValido(value) {
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 && n <= 7 ? n : null;
+}
+
+const BASES = [
+  { value: BASE_PRECIO_LISTA, label: 'Precio de lista (+ servicio)' },
+  { value: BASE_MONTO_FINANCIADO, label: 'Monto financiado (esquema anterior)' },
+];
+
+/**
+ * Tasa sobre precio de lista, en %. Estado local con guardado en `onBlur`
+ * para no escribir la config con cada tecla (ni con valores a medio teclear).
+ */
+function TasaPrecioLista({ config, onGuardar }) {
+  const actual = tasaPrecioListaDe(config) * 100;
+  const [valor, setValor] = useState(String(actual));
+
+  useEffect(() => {
+    setValor(String(actual));
+  }, [actual]);
+
+  return (
+    <Input
+      label="Tasa sobre precio de lista (%)"
+      type="number"
+      min="0.01"
+      max="99"
+      step="0.01"
+      value={valor}
+      onChange={(e) => setValor(e.target.value)}
+      onBlur={() => {
+        const n = Number(valor);
+        if (Number.isFinite(n) && n > 0 && n < 100 && n !== actual) onGuardar(n / 100);
+        else setValor(String(actual));
+      }}
+    />
+  );
 }
 
 /**
@@ -122,6 +163,31 @@ export default function ReglasPagoCard() {
       <p className="mb-3 text-[11px] text-ink-faint">
         Cambiar estas reglas recalcula al instante la fecha de pago de todas las comisiones.
       </p>
+
+      <div className="mb-4 rounded-lg bg-navy-900/50 p-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Select
+            label="Calcular la comisión sobre"
+            options={BASES}
+            value={baseComisionDe(configComisiones)}
+            onChange={(e) => guardarConfigComisiones({ baseComision: e.target.value })}
+            placeholder={null}
+          />
+          {baseComisionDe(configComisiones) === BASE_PRECIO_LISTA && (
+            <TasaPrecioLista
+              config={configComisiones}
+              onGuardar={(t) => guardarConfigComisiones({ tasaPrecioLista: t })}
+            />
+          )}
+        </div>
+        <p className="mt-2 text-[11px] text-ink-faint">
+          {baseComisionDe(configComisiones) === BASE_PRECIO_LISTA
+            ? 'Comisión total = (precio de lista + servicio si va incluido) × tasa. No depende del esquema de crédito, el enganche ni las parcialidades.'
+            : 'Comisión total = monto financiado × 3 % (Motoxpress) o 4 % (resto).'}{' '}
+          Es el valor por defecto al facturar; se puede cambiar en cada venta. Las comisiones ya
+          registradas conservan la base con la que se crearon.
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Input
