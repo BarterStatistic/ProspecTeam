@@ -667,6 +667,24 @@ describe('reasignarVendedor y sustituirCliente', () => {
     expect(d.section).toBe('procesos');
   });
 
+  it('sustituirCliente solo escribe la comisión si cambia de vendedor', async () => {
+    const c = await db.createClient(
+      { section: 'prospectos', stage: 'primer_contacto', firstName: 'Ana', lastName: 'Z', phone: '8440000004' },
+      { username: 'Alejandro' },
+    );
+    await store.setComision({ id: 'com-1', clienteId: c.id, vendedor: 'Manuel', comisionVendedor: 1 });
+    await store.patchClient(c.id, { comisionId: 'com-1' });
+    const escribir = vi.spyOn(store, 'patchComision');
+
+    await db.sustituirCliente(c.id, { motorcycles: 'U2' }, { username: 'Manuel' });
+    expect(store.getClients()[0].createdBy).toBe('Manuel');
+    expect(escribir).not.toHaveBeenCalled();
+
+    await db.sustituirCliente(c.id, { motorcycles: 'U2' }, ADMIN, { vendedor: 'Alejandro' });
+    expect(store.getComisiones()[0].vendedor).toBe('Alejandro');
+    escribir.mockRestore();
+  });
+
   it('con vendedor null (promotor) conserva el dueño', async () => {
     const c = await db.createClient(
       { section: 'procesos', stage: 'credito_por_subir', firstName: 'Ana', lastName: 'Y', phone: '8440000003' },

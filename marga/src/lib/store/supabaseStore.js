@@ -155,11 +155,26 @@ export function createSupabaseStore({ url, key }) {
     }
   }
 
+  // Comisiones: la base decide qué recibe cada rol (supabase/marga_rls_comisiones.sql).
+  // El vendedor recibe solo las suyas y sin la ganancia del administrador.
+  let comisionesRecortadas = false;
+  async function leerComisiones() {
+    const { data, error } = await sb.rpc('marga_leer_comisiones');
+    // PGRST202 = la función no existe todavía en la base: se lee como antes.
+    if (error?.code === 'PGRST202') {
+      comisionesRecortadas = false;
+      return leerTabla('comisiones');
+    }
+    revisar({ error });
+    comisionesRecortadas = data.completo === false;
+    return data.filas;
+  }
+
   async function recargar(nombre) {
     const espejo = espejos[nombre];
     espejo.empezarCarga();
     try {
-      espejo.terminarCarga(await leerTabla(nombre));
+      espejo.terminarCarga(await (nombre === 'comisiones' ? leerComisiones() : leerTabla(nombre)));
     } catch (err) {
       espejo.cancelarCarga();
       throw err;
@@ -303,6 +318,17 @@ export function createSupabaseStore({ url, key }) {
   let canalActual = null;
   let sesionAbierta = false;
 
+  // Al vendedor no le llegan por Realtime los cambios de marga_comisiones (no puede
+  // leer la tabla); la notificación de «venta facturada» sirve de aviso para releer.
+  let relecturaComisiones = null;
+  function releerComisionesSiHaceFalta() {
+    if (!comisionesRecortadas) return;
+    clearTimeout(relecturaComisiones);
+    relecturaComisiones = setTimeout(() => {
+      if (sesionAbierta) recargar('comisiones').catch((e) => console.error('[marga] no se pudieron releer las comisiones', e));
+    }, 800);
+  }
+
   function abrirCanal() {
     let reintentoProgramado = false;
     const canal = sb.channel('marga');
@@ -323,6 +349,7 @@ export function createSupabaseStore({ url, key }) {
         }
         espejos[nombre].evento(evento);
         notify(nombre);
+        if (nombre === 'notificaciones') releerComisionesSiHaceFalta();
       });
     }
     canal.subscribe((status, err) => {
@@ -360,6 +387,8 @@ export function createSupabaseStore({ url, key }) {
 
   function vaciar() {
     sesionAbierta = false;
+    comisionesRecortadas = false;
+    clearTimeout(relecturaComisiones);
     cerrarCanal();
     for (const nombre of Object.keys(TABLAS)) {
       espejos[nombre].terminarCarga([]);

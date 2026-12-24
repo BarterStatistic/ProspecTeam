@@ -267,8 +267,14 @@ export async function sustituirCliente(id, values, actor = null, { aProcesos = f
     Object.assign(patch, parcheReasignacion({ ...current, ...patch }, nuevo));
   }
   await store.patchClient(id, patch);
-  if (patch.createdBy !== undefined && current.comisionId && store.getComisiones().some((c) => c.id === current.comisionId)) {
-    await store.patchComision(current.comisionId, { vendedor: nuevo });
+  // Si la comisión ya es de quien queda no hay nada que escribir (y al vendedor la
+  // base no se lo permite). De una venta ajena el vendedor no recibe la comisión:
+  // sigue a nombre de quien la facturó hasta que el admin reasigne.
+  const comision = current.comisionId
+    ? store.getComisiones().find((c) => c.id === current.comisionId)
+    : null;
+  if (patch.createdBy !== undefined && comision && comision.vendedor !== nuevo) {
+    await store.patchComision(comision.id, { vendedor: nuevo });
   }
   if (aProcesos && current.section !== 'procesos' && current.section !== 'ventas') {
     await moveClient(id, 'prospectos', 'proceso_comenzado', actor);
