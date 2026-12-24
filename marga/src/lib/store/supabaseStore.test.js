@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Cliente de Supabase de mentira: tablas en memoria, RPCs con la misma
 // semántica que supabase/marga_tablas.sql y un canal que se suscribe solo.
-const servidor = { tablas: {}, fallar: false, canal: null, sesion: null };
+const servidor = { tablas: {}, fallar: false, canal: null, sesion: null, comisiones: null };
 
 function tabla(nombre) {
   return (servidor.tablas[nombre] ??= new Map());
@@ -31,6 +31,13 @@ vi.mock('@supabase/supabase-js', () => ({
     },
     rpc(fn, args) {
       if (servidor.fallar) return Promise.resolve(respuesta());
+      if (fn === 'marga_leer_comisiones') {
+        return Promise.resolve(
+          servidor.comisiones
+            ? { data: servidor.comisiones, error: null }
+            : { data: null, error: { code: 'PGRST202', message: 'no existe' } },
+        );
+      }
       const t = tabla(args.t ?? '');
       if (fn === 'marga_set_many') for (const r of args.rows) t.set(r.id, r);
       if (fn === 'marga_patch_many') {
@@ -128,6 +135,7 @@ describe('createSupabaseStore', () => {
   beforeEach(async () => {
     servidor.tablas = {};
     servidor.fallar = false;
+    servidor.comisiones = null;
     servidor.sesion = { user: { email: 'braulio-acosta@marga.local' } };
     store = createSupabaseStore({ url: 'https://x.supabase.co', key: 'k' });
     await store.init();
@@ -226,5 +234,45 @@ describe('createSupabaseStore', () => {
     expect(store.getCitas()).toEqual([{ id: 'ci1', hora: '10:00' }]);
     servidor.canal.emitir('marga_citas', { eventType: 'DELETE', old: { id: 'ci1' } });
     expect(store.getCitas()).toEqual([]);
+  });
+
+  it('sin marga_leer_comisiones en la base lee la tabla de comisiones como antes', async () => {
+    tabla('marga_comisiones').set('c1', { vendedor: 'Ana', netoAdmin: 5 });
+    const s = createSupabaseStore({ url: 'https://x.supabase.co', key: 'k' });
+    await s.init();
+    expect(s.getComisiones()).toEqual([{ id: 'c1', vendedor: 'Ana', netoAdmin: 5 }]);
+  });
+
+  it('el vendedor usa lo que le entrega la base y relee cuando le llega una notificación', async () => {
+    tabla('marga_comisiones').set('otra', { vendedor: 'Beto', netoAdmin: 5 });
+    servidor.comisiones = { completo: false, filas: [{ id: 'c1', data: { vendedor: 'Ana', comisionVendedor: 1 } }] };
+    const s = createSupabaseStore({ url: 'https://x.supabase.co', key: 'k' });
+    await s.init();
+    expect(s.getComisiones()).toEqual([{ id: 'c1', vendedor: 'Ana', comisionVendedor: 1 }]);
+
+    vi.useFakeTimers();
+    try {
+      servidor.comisiones = { completo: false, filas: [{ id: 'c2', data: { vendedor: 'Ana', comisionVendedor: 2 } }] };
+      servidor.canal.emitir('marga_notificaciones', { eventType: 'INSERT', new: { id: 'n1', data: {} } });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(s.getComisiones()).toEqual([{ id: 'c2', vendedor: 'Ana', comisionVendedor: 2 }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('con la lectura completa (admin o promotor) una notificación no provoca relectura', async () => {
+    servidor.comisiones = { completo: true, filas: [{ id: 'c1', data: { netoAdmin: 5 } }] };
+    const s = createSupabaseStore({ url: 'https://x.supabase.co', key: 'k' });
+    await s.init();
+    vi.useFakeTimers();
+    try {
+      servidor.comisiones = { completo: true, filas: [] };
+      servidor.canal.emitir('marga_notificaciones', { eventType: 'INSERT', new: { id: 'n1', data: {} } });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(s.getComisiones()).toEqual([{ id: 'c1', netoAdmin: 5 }]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
