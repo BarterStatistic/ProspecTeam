@@ -240,7 +240,7 @@ export default function CotizadorView() {
                           onClick={() => setMotoNombre(m.nombre)}
                           className="rounded-lg border border-white/10 bg-navy-700/60 px-2.5 py-2 text-left transition hover:border-gold hover:bg-gold/10"
                         >
-                          <span className="block font-head text-[13px] font-bold leading-tight text-ink">
+                          <span className="block font-head text-xs font-bold leading-tight text-ink">
                             {m.nombre}
                           </span>
                           <span className="block font-cifra text-xs text-gold">{formatMXN0(m.precio)}</span>
@@ -274,7 +274,7 @@ export default function CotizadorView() {
                           : 'border-white/10 bg-navy-700/60 hover:border-sky2 hover:bg-sky2/10'
                       }`}
                     >
-                      <span className={`block font-head text-[13px] font-bold ${on ? 'text-sky2-light' : 'text-ink'}`}>
+                      <span className={`block font-head text-xs font-bold ${on ? 'text-sky2-light' : 'text-ink'}`}>
                         {s.label}
                       </span>
                       <span className="block text-xs text-ink-faint">
@@ -301,7 +301,7 @@ export default function CotizadorView() {
                     type="button"
                     aria-pressed={modo === id}
                     onClick={() => setModo(id)}
-                    className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                    className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition tactil:min-h-[44px] ${
                       modo === id ? 'bg-navy-600 text-ink' : 'text-ink-faint hover:text-ink'
                     }`}
                   >
@@ -445,7 +445,7 @@ function Seccion({ n, titulo, listo, estado, children }) {
         >
           {listo ? <Check size={11} strokeWidth={3.4} /> : n}
         </span>
-        <h2 className="font-head text-[15px] font-bold text-ink">{titulo}</h2>
+        <h2 className="font-head text-base font-bold text-ink">{titulo}</h2>
         <span className={`ml-auto font-cifra text-xs ${listo ? 'text-state-success' : 'text-ink-faint'}`}>
           {listo ? estado : 'Pendiente'}
         </span>
@@ -460,7 +460,7 @@ function PromoTag({ moto }) {
   if (!moto?.promo) return null;
   const { etiqueta, pct, soloContado } = moto.promo;
   return (
-    <span className="mt-1 inline-block rounded-full bg-[#FFC000] px-2 py-0.5 text-[10px] font-extrabold leading-tight text-[#1A1300]">
+    <span className="mt-1 inline-block rounded-full bg-[#FFC000] px-2 py-0.5 text-2xs font-extrabold leading-tight text-[#1A1300]">
       {etiqueta} aplicada −{pct}%{soloContado ? ' (solo contado)' : ''}
     </span>
   );

@@ -245,7 +245,7 @@ export default function ClientFormModal({ open, initial, onClose }) {
                 placeholder="Sin asignar"
               />
               {promotorOptions.length === 0 && (
-                <p className="mt-1 text-[11px] text-ink-faint">
+                <p className="mt-1 text-2xs text-ink-faint">
                   Aún no hay usuarios con rol Promotor. Créalos en el Gestor de usuarios.
                 </p>
               )}

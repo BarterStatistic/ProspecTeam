@@ -1,3 +1,4 @@
+import { confirmar, mostrarError } from '../components/ui/Dialogo.jsx';
 import { useMemo, useRef, useState } from 'react';
 import {
   CalendarPlus,
@@ -19,6 +20,7 @@ import {
   UserCheck,
   UserX,
 } from 'lucide-react';
+import { CamposFechas, Ficha, FichaFechas, GrupoFichas, useAbierto } from '../components/ui/Filtros.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sellerColor } from '../lib/constants.js';
@@ -404,14 +406,14 @@ function CitaRow({
     try {
       await downloadCitaSummary(cita);
     } catch (err) {
-      alert(err.message || 'No se pudo generar el resumen.');
+      mostrarError(err.message || 'No se pudo generar el resumen.');
     } finally {
       setDownloading(false);
     }
   }
 
   return (
-    <Card className={`p-4 ${asistencia === 'pendiente' && isPast ? 'opacity-60' : ''}`}>
+    <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
@@ -487,54 +489,25 @@ function CitaRow({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/5 pt-3">
-        {puedeConfirmar && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-ink-faint">Cita:</span>
-            {['confirmada', 'no_confirmada', 'reagendada'].map((v) => (
-              <Button
-                key={v}
-                variant={confirmacion === v ? 'gold' : 'outline'}
-                size="sm"
-                onClick={() => onConfirmacion(v)}
-              >
-                {CONFIRMACION[v].label}
-              </Button>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.08] pt-3">
+        {/* Reagendar también pone la cita como «Reagendada»: antes eran dos botones. */}
+        <GrupoFichas etiqueta="Cita" fija>
+          {puedeConfirmar &&
+            ['confirmada', 'no_confirmada'].map((v) => (
+              <Ficha key={v} activa={confirmacion === v} onClick={() => onConfirmacion(v)}>{CONFIRMACION[v].label}</Ficha>
             ))}
-          </div>
-        )}
+          <Ficha activa={confirmacion === 'reagendada'} onClick={onReagendar}><RefreshCw size={14} /> Reagendar</Ficha>
+        </GrupoFichas>
         {puedeMarcarAsistencia && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-ink-faint">Cliente:</span>
-            <Button
-              variant={asistencia === 'asistio' ? 'gold' : 'outline'}
-              size="sm"
-              onClick={onAsistio}
-            >
-              <UserCheck size={14} /> Asistió
-            </Button>
-            <Button
-              variant={asistencia === 'no_asistio' ? 'gold' : 'outline'}
-              size="sm"
-              onClick={() => onAsistencia('no_asistio')}
-            >
-              <UserX size={14} /> No asistió
-            </Button>
-            {asistencia !== 'pendiente' && (
-              <Button variant="ghost" size="sm" onClick={() => onAsistencia('pendiente')}>
-                Deshacer
-              </Button>
-            )}
-          </div>
+          <GrupoFichas etiqueta="Cliente" fija>
+            <Ficha activa={asistencia === 'asistio'} onClick={onAsistio}><UserCheck size={14} /> Asistió</Ficha>
+            <Ficha activa={asistencia === 'no_asistio'} onClick={() => onAsistencia('no_asistio')}><UserX size={14} /> No asistió</Ficha>
+            {asistencia !== 'pendiente' && <Ficha onClick={() => onAsistencia('pendiente')}>Deshacer</Ficha>}
+          </GrupoFichas>
         )}
         <div className="ml-auto flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={onReagendar}>
-            <RefreshCw size={14} /> Reagendar
-          </Button>
-          <Button variant="gold" size="sm" onClick={onVale}>
-            <Ticket size={14} /> Vale de cita
-          </Button>
-          <Button variant="sky" size="sm" onClick={handleDownload} disabled={downloading}>
+          <Button variant="outline" size="sm" onClick={onVale}><Ticket size={14} /> Vale de cita</Button>
+          <Button variant="outline" size="sm" onClick={handleDownload} disabled={downloading}>
             <Download size={14} /> {downloading ? 'Generando…' : 'Descargar resumen'}
           </Button>
         </div>
@@ -559,6 +532,7 @@ export default function CitasView() {
   const [valeTarget, setValeTarget] = useState(null);
 
   const rangeActive = !!(desde || hasta);
+  const [fechasAbiertas, alternarFechas] = useAbierto();
   const showingAttended = !rangeActive && filter === 'atendidas';
 
   const filtered = useMemo(() => {
@@ -601,8 +575,8 @@ export default function CitasView() {
     }
   }
 
-  function handleDelete(cita) {
-    if (confirm(`¿Eliminar la cita de ${cita.clientName}?`)) deleteCita(cita.id);
+  async function handleDelete(cita) {
+    if (await confirmar(`¿Eliminar la cita de ${cita.clientName}?`, { titulo: 'Eliminar cita', accion: 'Eliminar', peligro: true })) deleteCita(cita.id);
   }
 
   // Confirmación del vendedor. "Reagendada" pide la nueva fecha (y la guarda al aceptar).
@@ -619,61 +593,21 @@ export default function CitasView() {
   return (
     <div className="h-full overflow-y-auto px-4 py-5 sm:px-6">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
+        {/* Periodo y rango en un solo renglón; «Fechas…» abre Desde/Hasta. */}
+        <div className="mb-4">
+          <div className="m-fila flex flex-wrap items-center gap-1.5">
             {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                onClick={() => pickChip(f.id)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  !rangeActive && filter === f.id
-                    ? 'bg-gold/20 text-gold'
-                    : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
-                }`}
-              >
-                {f.label}
-              </button>
+              <Ficha key={f.id} activa={!rangeActive && filter === f.id} onClick={() => pickChip(f.id)}>{f.label}</Ficha>
             ))}
+            <FichaFechas desde={desde} hasta={hasta} abierta={fechasAbiertas} onAbrir={alternarFechas} onLimpiar={() => { setDesde(''); setHasta(''); }} />
           </div>
-          <Button variant="gold" onClick={() => setModal({ open: true, initial: null })}>
-            <CalendarPlus size={16} /> Agendar cita
-          </Button>
-        </div>
-
-        <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-white/5 bg-navy-900/40 px-4 py-3">
-          <span className="mb-2 flex w-full items-center gap-1.5 text-xs font-medium text-ink-muted sm:w-auto">
-            <CalendarRange size={14} className="text-sky2" /> Rango de fechas
-          </span>
-          <Input
-            label="Desde"
-            type="date"
-            value={desde}
-            onChange={(e) => setDesde(e.target.value)}
-            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-          />
-          <Input
-            label="Hasta"
-            type="date"
-            value={hasta}
-            onChange={(e) => setHasta(e.target.value)}
-            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-          />
-          {rangeActive && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mb-0.5"
-              onClick={() => {
-                setDesde('');
-                setHasta('');
-              }}
-            >
-              <X size={14} /> Limpiar
+          {fechasAbiertas && <CamposFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />}
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <p className="text-xs text-ink-faint">{filtered.length} de {citas.length} citas</p>
+            <Button variant="gold" onClick={() => setModal({ open: true, initial: null })}>
+              <CalendarPlus size={16} /> Agendar cita
             </Button>
-          )}
-          <span className="mb-2 w-full text-right text-xs text-ink-faint sm:ml-auto sm:w-auto">
-            {filtered.length} de {citas.length} cita(s)
-          </span>
+          </div>
         </div>
 
         {filtered.length === 0 ? (

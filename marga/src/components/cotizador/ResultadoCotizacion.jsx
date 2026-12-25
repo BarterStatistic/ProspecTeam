@@ -90,7 +90,7 @@ export default function ResultadoCotizacion({
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-xs text-ink-faint">Cotización para</div>
-            <div className="font-head text-[22px] font-extrabold leading-tight text-ink">{moto.nombre}</div>
+            <div className="font-head text-dato font-extrabold leading-tight text-ink">{moto.nombre}</div>
           </div>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sky2/40 bg-sky2/15 px-3 py-1 text-xs font-semibold text-sky2-light">
             <span className="h-1.5 w-1.5 rounded-full bg-sky2" aria-hidden="true" />
@@ -101,7 +101,7 @@ export default function ResultadoCotizacion({
           {chips.map((c) => (
             <div key={c.l} className="rounded-lg border border-white/10 bg-navy-900/60 px-3 py-2">
               <div className="text-xs text-ink-faint">{c.l}</div>
-              <div className={`break-words font-cifra text-[15px] tabular-nums ${c.cls || 'text-ink'}`}>
+              <div className={`break-words font-cifra text-base tabular-nums ${c.cls || 'text-ink'}`}>
                 {c.v}{' '}
                 {c.svc ? <span className="text-xs text-state-success">+{formatMXN0(c.svc)}</span> : null}
               </div>
@@ -129,12 +129,12 @@ export default function ResultadoCotizacion({
                     <span className="text-xs text-ink-faint">{esquema.termUnit}</span>
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5 font-cifra text-[13px] tabular-nums text-ink-muted">
+                <td className="whitespace-nowrap px-3 py-2.5 font-cifra text-xs tabular-nums text-ink-muted">
                   <b className="font-medium text-ink">{pct(dp)}</b> · {formatMXN0(enganche)}
                 </td>
                 <td className="rounded-r-lg px-3 py-2.5">
                   <div className="flex flex-col items-end gap-1">
-                    <span className="whitespace-nowrap font-cifra text-[22px] font-medium leading-tight tabular-nums text-gold-light">
+                    <span className="whitespace-nowrap font-cifra text-dato font-medium leading-tight tabular-nums text-gold-light">
                       {formatMXN0(pagos[t])}
                     </span>
                     <Barra valor={pagos[t]} max={pagoMax} className="w-[84px]" />
@@ -155,7 +155,7 @@ export default function ResultadoCotizacion({
               </span>
               <span className="font-cifra text-xl font-medium text-gold-light">{formatMXN0(pagos[t])}</span>
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-3 font-cifra text-[13px] text-ink-muted">
+            <div className="mt-1.5 flex items-baseline justify-between gap-3 font-cifra text-xs text-ink-muted">
               <span className="font-sans text-xs text-ink-faint">Enganche</span>
               <span>
                 <b className="font-medium text-ink">{pct(dp)}</b> · {formatMXN0(enganche)}
@@ -177,7 +177,7 @@ export default function ResultadoCotizacion({
         <button
           type="button"
           onClick={onDescargar}
-          className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-gold px-4 py-2.5 font-head text-sm font-bold text-navy-900 transition hover:-translate-y-px hover:bg-gold-light"
+          className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-gold px-4 py-2.5 font-head text-sm font-bold text-sobre transition hover:-translate-y-px hover:bg-gold-light"
         >
           <Download size={14} strokeWidth={2.4} />
           Descargar JPG

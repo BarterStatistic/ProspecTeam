@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Ban } from 'lucide-react';
 import { useData } from '../../context/DataContext.jsx';
 import { fullName } from '../../lib/clients.js';
+import { MOTIVOS_CANCELACION } from '../../lib/panel.js';
 import Modal from '../ui/Modal.jsx';
 import Button from '../ui/Button.jsx';
 import { Textarea } from '../ui/Input.jsx';
@@ -9,13 +10,16 @@ import { Textarea } from '../ui/Input.jsx';
 export default function CancelModal({ client, onClose }) {
   const { cancelClient } = useData();
   const [notas, setNotas] = useState('');
+  const [motivo, setMotivo] = useState('');
 
   useEffect(() => {
-    if (client) setNotas(client.notasRechazo ?? '');
+    if (!client) return;
+    setNotas(client.notasRechazo ?? '');
+    setMotivo(client.motivoCancelacion ?? '');
   }, [client]);
 
   async function confirm() {
-    await cancelClient(client.id, notas.trim());
+    await cancelClient(client.id, notas.trim(), motivo);
     onClose();
   }
 
@@ -42,6 +46,24 @@ export default function CancelModal({ client, onClose }) {
             <span className="font-semibold text-ink">{fullName(client)}</span> se moverá a{' '}
             <span className="text-state-warning">Clientes cancelados</span>.
           </p>
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-medium text-ink-muted">Motivo</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {MOTIVOS_CANCELACION.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={motivo === id}
+                  onClick={() => setMotivo(motivo === id ? '' : id)}
+                  className={`min-h-[34px] rounded-full border px-3 text-xs font-medium transition tactil:min-h-[44px] ${
+                    motivo === id ? 'border-gold bg-gold text-sobre' : 'border-white/15 text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <Textarea
             label="Notas de rechazo"
             value={notas}

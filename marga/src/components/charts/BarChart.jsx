@@ -42,7 +42,7 @@ export default function BarChart({ groups, series, height = H }) {
               x2={W - PAD.right}
               y1={y(t)}
               y2={y(t)}
-              stroke="rgba(255,255,255,0.07)"
+              stroke="rgb(var(--capa) / 0.07)"
               strokeWidth="1"
             />
             <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#8291A8">
@@ -115,7 +115,7 @@ export default function BarChart({ groups, series, height = H }) {
           x2={W - PAD.right}
           y1={PAD.top + plotH}
           y2={PAD.top + plotH}
-          stroke="rgba(255,255,255,0.15)"
+          stroke="rgb(var(--capa) / 0.15)"
         />
       </svg>
     </div>

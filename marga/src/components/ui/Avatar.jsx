@@ -29,6 +29,15 @@ export default function Avatar({
   };
   const label = name ? `Foto de perfil de ${name}` : 'Foto de perfil';
 
+  if (!photo && fallback === 'inicial') {
+    return (
+      <span title={name} role="img" aria-label={name || 'Sin asignar'} style={{ ...box, backgroundColor: `${color}33` }}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full text-2xs font-bold text-ink ${className}`}>
+        {(name.trim()[0] ?? '?').toUpperCase()}
+      </span>
+    );
+  }
+
   if (!photo) {
     return (
       <span

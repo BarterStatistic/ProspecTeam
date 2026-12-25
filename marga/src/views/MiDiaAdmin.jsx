@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  FileCheck2, MessagesSquare, Gavel, CalendarDays, Megaphone, Cpu, AlertTriangle, Flame, RotateCcw, UserX,
+  FileCheck2, MessagesSquare, Gavel, Megaphone, Cpu, AlertTriangle, Flame, RotateCcw, UserX,
   ScrollText, ChevronRight, ExternalLink, PlugZap, Bike,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
+import { resumenRezagados } from '../../supabase/functions/_shared/rezagadosLogic.js';
 import { store, storeMode } from '../lib/store/index.js';
-import { colaDelDia, sinAtender } from '../lib/seguimiento.js';
+import { colaDelDia, duracionCorta, sinAtender } from '../lib/seguimiento.js';
 import { sellerColor } from '../lib/constants.js';
 import { formatDateTime, formatMXN0 } from '../lib/format.js';
 import { hace } from '../lib/publicidad.js';
@@ -30,16 +32,16 @@ function Kpi({ icon: Icon, label, value, hint, tono = 'text-sky2', onClick }) {
   return (
     <Tag
       onClick={onClick}
-      className={`rounded-2xl border border-white/[0.08] bg-navy-800 p-3.5 text-left shadow-card ${
+      className={`flex flex-col items-start justify-start rounded-2xl border border-white/[0.08] bg-navy-800 p-3.5 text-left shadow-card ${
         onClick ? 'transition hover:border-white/20' : ''
       }`}
     >
-      <p className="flex items-center gap-1.5 text-[11.5px] text-ink-muted">
+      <p className="flex items-center gap-1.5 text-2xs text-ink-muted">
         <Icon size={13} className={tono} />
         {label}
       </p>
-      <p className="mt-1 font-head text-[24px] font-extrabold leading-tight tabular-nums text-ink">{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] leading-snug text-ink-faint">{hint}</p>}
+      <p className="mt-1 font-head text-dato font-extrabold leading-tight tabular-nums text-ink">{value}</p>
+      {hint && <p className="mt-0.5 text-2xs leading-snug text-ink-faint">{hint}</p>}
     </Tag>
   );
 }
@@ -48,9 +50,9 @@ function Bloque({ title, accion, onAccion, children }) {
   return (
     <Card className="flex flex-col p-4">
       <div className="mb-2.5 flex items-center gap-2">
-        <h3 className="font-head text-[15px] font-bold text-ink">{title}</h3>
+        <h3 className="font-head text-base font-bold text-ink">{title}</h3>
         {onAccion && (
-          <button onClick={onAccion} className="ml-auto flex items-center gap-0.5 text-xs font-medium text-sky2-light hover:underline">
+          <button onClick={onAccion} className="m-toque ml-auto flex items-center gap-0.5 text-xs font-medium text-sky2-light hover:underline">
             {accion} <ChevronRight size={13} />
           </button>
         )}
@@ -62,7 +64,7 @@ function Bloque({ title, accion, onAccion, children }) {
 
 function Resumen({ texto }) {
   return (
-    <p className="whitespace-pre-line text-[13px] leading-relaxed text-ink-muted">
+    <p className="whitespace-pre-line text-xs leading-relaxed text-ink-muted">
       {trozosDeResumen(texto).map((t, i) =>
         t.negrita ? <b key={i} className="text-ink">{t.texto}</b> : <span key={i}>{t.texto}</span>,
       )}
@@ -71,11 +73,11 @@ function Resumen({ texto }) {
 }
 
 /** Pendientes del equipo por vendedor, en números (el detalle está en la pestaña Equipo). */
-function EquipoCorto({ cola, sinAtenderPorVendedor, sellerColors, onVer }) {
+function EquipoCorto({ cola, masViejo, sinAtenderPorVendedor, sellerColors, onVer }) {
   const filas = [
     { icon: AlertTriangle, tono: 'text-state-danger', label: 'Requieren acción', items: cola.urgentes },
-    { icon: Flame, tono: 'text-state-danger', label: 'Calientes sin tocar 24 h', items: cola.rezagados },
-    { icon: Flame, tono: 'text-orange-400', label: 'Calientes por contactar', items: cola.calientes },
+    { icon: Flame, tono: 'text-state-danger', label: 'Calientes sin tocar 24 h', items: cola.rezagados, nota: masViejo && `el más viejo, ${duracionCorta(masViejo)}` },
+    { icon: Flame, tono: 'text-calor', label: 'Calientes por contactar', items: cola.calientes },
     { icon: RotateCcw, tono: 'text-sky2-light', label: 'Dar seguimiento', items: cola.seguimiento },
   ];
   const porVendedor = (items) => {
@@ -94,13 +96,14 @@ function EquipoCorto({ cola, sinAtenderPorVendedor, sellerColors, onVer }) {
           const pv = f.porV ?? porVendedor(f.items);
           const total = f.total ?? f.items.length;
           return (
-            <li key={f.label} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+            <li key={f.label} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <f.icon size={14} className={f.tono} />
               <span className="text-ink-muted">{f.label}</span>
               <span className="font-semibold tabular-nums text-ink">{total}</span>
+              {f.nota && total > 0 && <span className="text-2xs text-ink-faint">{f.nota}</span>}
               <span className="ml-auto flex flex-wrap gap-1">
                 {pv.map(([v, n]) => (
-                  <span key={v} className="flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-ink-muted">
+                  <span key={v} className="flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-2xs text-ink-muted">
                     <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: sellerColor(v === 'Sin asignar' ? '' : v, sellerColors) }} />
                     {v.split(' ')[0]} {n}
                   </span>
@@ -122,13 +125,13 @@ function CitasCorto({ citasHoy, sinCerrar, onVer }) {
       ) : (
         <ul className="space-y-1.5">
           {citasHoy.slice(0, 6).map((c) => (
-            <li key={c.id} className="flex items-baseline gap-2 text-[13px]">
-              <span className="w-12 shrink-0 tabular-nums text-ink-faint">
+            <li key={c.id} className="flex items-baseline gap-2 text-xs">
+              <span className="w-[4.6rem] shrink-0 whitespace-nowrap tabular-nums text-ink-faint">
                 {c.hasTime ? new Date(c.fechaCita).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '—'}
               </span>
               <span className="min-w-0 truncate text-ink">{c.clientName || 'Sin nombre'}</span>
               {c.motorcycle && (
-                <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-ink-faint">
+                <span className="ml-auto flex shrink-0 items-center gap-1 text-2xs text-ink-faint">
                   <Bike size={11} /> {c.motorcycle}
                 </span>
               )}
@@ -137,7 +140,7 @@ function CitasCorto({ citasHoy, sinCerrar, onVer }) {
         </ul>
       )}
       {sinCerrar > 0 && (
-        <p className="mt-2 text-[11.5px] text-state-warning">{sinCerrar} citas pasadas sin cerrar.</p>
+        <p className="mt-2 text-2xs text-state-warning">{sinCerrar === 1 ? '1 cita pasada' : `${sinCerrar} citas pasadas`} sin cerrar.</p>
       )}
     </Bloque>
   );
@@ -151,12 +154,12 @@ function ReportesCorto({ reportes, onVer }) {
       ) : (
         <ul className="space-y-2.5">
           {reportes.slice(0, 4).map((r) => (
-            <li key={r.id} className="text-[13px]">
+            <li key={r.id} className="text-xs">
               <p className="flex items-baseline gap-2">
                 <span className="font-semibold text-ink">{r.titulo}</span>
-                <span className="ml-auto shrink-0 text-[11px] text-ink-faint">{hace(r.creado)}</span>
+                <span className="ml-auto shrink-0 text-2xs text-ink-faint">{hace(r.creado)}</span>
               </p>
-              {r.resumen && <p className="line-clamp-2 text-[12px] text-ink-muted">{primeraLinea(r.resumen)}</p>}
+              {r.resumen && <p className="line-clamp-2 text-2xs text-ink-muted">{primeraLinea(r.resumen)}</p>}
             </li>
           ))}
         </ul>
@@ -211,7 +214,8 @@ function ListaReportes({ reportes }) {
 export default function MiDiaAdmin({ equipo }) {
   const { user } = useAuth();
   const { clients, citas, sellerColors } = useData();
-  const [pestana, setPestana] = useState('resumen');
+  const { pestanaPedida } = useUI();
+  const [pestana, setPestana] = useState(pestanaPedida ?? 'resumen');
   const [estado, setEstado] = useState(undefined);
   const [recarga, setRecarga] = useState(0);
 
@@ -239,6 +243,9 @@ export default function MiDiaAdmin({ equipo }) {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [clients]);
 
+  // Venía en la tarjeta «Leads calientes sin tocar» del Panel, que repetía este renglón.
+  const masViejo = useMemo(() => Math.max(0, ...resumenRezagados(clients).map((f) => f.masViejoMs)), [clients]);
+
   const r = estado?.datos ?? null;
   const decisiones = totalDecisiones(r);
   const fechaLarga = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -251,7 +258,7 @@ export default function MiDiaAdmin({ equipo }) {
           key={id}
           onClick={() => setPestana(id)}
           aria-current={pestana === id ? 'page' : undefined}
-          className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-0.5 py-2.5 text-sm font-semibold transition ${
+          className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-0.5 py-2.5 text-sm tactil:min-h-[44px] tactil:min-w-[44px] font-semibold transition ${
             pestana === id ? 'border-gold text-ink' : 'border-transparent text-ink-faint hover:text-ink-muted'
           }`}
         >
@@ -278,7 +285,7 @@ export default function MiDiaAdmin({ equipo }) {
   } else {
     cuerpo = (
       <div className="space-y-3.5">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 xl:grid-cols-5 max-md:[&>*:last-child]:col-span-2">
           <Kpi
             icon={FileCheck2}
             tono="text-gold"
@@ -299,13 +306,6 @@ export default function MiDiaAdmin({ equipo }) {
             value={r ? decisiones : '—'}
             hint={r ? `Agencia ${r.decisiones.agencia ?? '—'} · Supervisor ${r.decisiones.alex}` : ''}
             onClick={() => setPestana('decisiones')}
-          />
-          <Kpi
-            icon={CalendarDays}
-            tono="text-gold"
-            label="Citas hoy"
-            value={cola.citasHoy.length}
-            hint={cola.citasSinCerrar.length ? `${cola.citasSinCerrar.length} pasadas sin cerrar` : 'Agenda al día'}
           />
           <Kpi
             icon={Megaphone}
@@ -329,11 +329,11 @@ export default function MiDiaAdmin({ equipo }) {
         )}
 
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
-          <EquipoCorto cola={cola} sinAtenderPorVendedor={sinAtenderPorVendedor} sellerColors={sellerColors} onVer={() => setPestana('equipo')} />
+          <EquipoCorto cola={cola} masViejo={masViejo} sinAtenderPorVendedor={sinAtenderPorVendedor} sellerColors={sellerColors} onVer={() => setPestana('equipo')} />
           <CitasCorto citasHoy={cola.citasHoy} sinCerrar={cola.citasSinCerrar.length} onVer={() => setPestana('equipo')} />
           <ReportesCorto reportes={r?.reportes ?? []} onVer={() => setPestana('reportes')} />
         </div>
-        {r?.esDemo && <p className="text-[11px] text-ink-faint">Datos de ejemplo (modo demo).</p>}
+        {r?.esDemo && <p className="text-2xs text-ink-faint">Datos de ejemplo (modo demo).</p>}
       </div>
     );
   }

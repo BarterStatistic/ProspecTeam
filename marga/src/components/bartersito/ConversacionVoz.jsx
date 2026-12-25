@@ -168,7 +168,7 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-4 pb-6 pt-10 md:pt-14">
           <MargaOrbe ref={orbeRef} estado={s.estado} onClick={tocar} />
-          <p className="mt-8 text-[26px] font-semibold tracking-tight text-ink">Marga</p>
+          <p className="mt-8 text-dato font-semibold tracking-tight text-ink">Marga</p>
           <p className={`mt-1 text-center text-sm ${aviso ? 'text-state-danger' : 'text-ink-muted'}`} aria-live="polite">
             {leyenda}
           </p>
@@ -183,7 +183,7 @@ export default function ConversacionVoz({ role, onMensaje, onAmpliar, onDecidida
 
           {ultima && s.estado !== 'pensando' && (
             <div
-              className={`mt-6 w-full rounded-[14px] bg-navy-700 px-3.5 py-3 text-[14px] ${ultima.error ? 'text-state-danger' : 'text-ink'}`}
+              className={`mt-6 w-full rounded-[14px] bg-navy-700 px-3.5 py-3 text-sm ${ultima.error ? 'text-state-danger' : 'text-ink'}`}
             >
               <p className="whitespace-pre-line">{String(ultima.texto ?? '').replace(/\*\*/g, '')}</p>
               <Bloques bloques={ultima.bloques} onAmpliar={onAmpliar} onDecidida={onDecidida} />

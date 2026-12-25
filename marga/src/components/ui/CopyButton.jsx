@@ -40,7 +40,7 @@ async function copyToClipboard(value) {
 export default function CopyButton({
   value,
   label = 'Copiar',
-  size = 12,
+  size = 14,
   className = '',
   ...props
 }) {
@@ -70,7 +70,7 @@ export default function CopyButton({
       onClick={handleClick}
       title={done ? 'Copiado' : failed ? 'No se pudo copiar' : `${label}: ${value}`}
       aria-label={done ? 'Copiado' : `${label} ${value}`}
-      className={`inline-flex shrink-0 items-center justify-center rounded-md p-1 transition
+      className={`m-toque inline-flex shrink-0 items-center justify-center rounded-md p-1 transition
         ${done ? 'text-state-success' : failed ? 'text-state-danger' : 'text-ink-faint hover:bg-white/10 hover:text-sky2'}
         ${className}`}
       {...props}

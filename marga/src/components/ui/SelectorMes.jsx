@@ -26,9 +26,10 @@ export default function SelectorMes({
   total,
   unidad = ['venta', 'ventas'],
   children,
+  extra,
 }) {
   return (
-    <Card className="flex flex-wrap items-center gap-2 p-4">
+    <Card className="flex flex-wrap items-center gap-2 px-4 py-2.5">
       <CalendarDays size={14} className="text-sky2" />
       <label htmlFor={id} className="text-xs font-medium text-ink-muted">
         Mes de venta
@@ -37,7 +38,7 @@ export default function SelectorMes({
         id={id}
         value={mes}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-white/10 bg-navy-900 px-2 py-1.5 text-xs text-ink"
+        className="rounded-lg border border-white/10 bg-navy-900 px-2.5 py-1.5 text-sm font-medium text-ink"
       >
         {meses.map((clave) => (
           <option key={clave} value={clave}>
@@ -51,16 +52,17 @@ export default function SelectorMes({
         <button
           type="button"
           onClick={() => onChange(claveHoy)}
-          className="rounded-full bg-gold/15 px-3 py-1 text-xs font-medium text-gold hover:bg-gold/25"
+          className="min-h-[32px] rounded-full bg-gold/15 px-3 text-xs font-medium text-gold hover:bg-gold/25 tactil:min-h-[44px]"
         >
           Volver al mes en curso
         </button>
       )}
       {children}
-      <span className="ml-auto text-[11px] text-ink-faint">
+      <span className="ml-auto text-xs text-ink-faint">
         {periodo ? `${formatDateShort(periodo.inicio)} – ${formatDateShort(periodo.fin)} · ` : ''}
         {total} {total === 1 ? unidad[0] : unidad[1]}
       </span>
+      {extra && <div className="w-full">{extra}</div>}
     </Card>
   );
 }

@@ -11,7 +11,7 @@ import { store, storeMode } from '../../lib/store/index.js';
 // supabase/functions/_shared/bartersitoLogic.js). Todo llega ya limpio: URLs https y tamaños con tope.
 
 const Titulo = ({ children }) =>
-  children ? <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{children}</p> : null;
+  children ? <p className="mb-1.5 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">{children}</p> : null;
 
 /** Gráfica de la forma de antes (`filas: [{ label, value }]`): ahora la dibuja GraficaMarga. */
 export function Grafica({ titulo, filas }) {
@@ -28,12 +28,12 @@ function Tabla({ titulo, columnas, filas }) {
     <div className="mt-2 min-w-0">
       <div className="flex items-end justify-between gap-2">
         <Titulo>{titulo}</Titulo>
-        <button onClick={descargar} className="mb-1 inline-flex items-center gap-1 text-[11px] text-sky2-light hover:underline" title="Descargar como CSV (Excel)">
+        <button onClick={descargar} className="mb-1 inline-flex items-center gap-1 text-2xs text-sky2-light hover:underline" title="Descargar como CSV (Excel)">
           <Download size={12} /> CSV
         </button>
       </div>
       <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
-        <table className="w-full border-collapse text-[12.5px]">
+        <table className="w-full border-collapse text-xs">
           <thead className="bg-navy-900/70">
             <tr>
               {columnas.map((c, i) => (
@@ -55,7 +55,7 @@ function Tabla({ titulo, columnas, filas }) {
         </table>
       </div>
       {filas.length > 8 && (
-        <button onClick={() => setTodas((v) => !v)} className="mt-1 text-[11.5px] text-sky2-light hover:underline">
+        <button onClick={() => setTodas((v) => !v)} className="mt-1 text-2xs text-sky2-light hover:underline">
           {todas ? 'Ver menos' : `Ver las ${filas.length} filas`}
         </button>
       )}
@@ -70,9 +70,9 @@ function Kpis({ titulo, items }) {
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">
         {items.map((k) => (
           <div key={k.label} className="rounded-lg border border-white/[0.08] bg-navy-900/60 px-2.5 py-2">
-            <p className="truncate text-[11px] text-ink-faint">{k.label}</p>
+            <p className="truncate text-2xs text-ink-faint">{k.label}</p>
             <p className="text-lg font-semibold tabular-nums text-ink">{k.valor}</p>
-            {k.nota && <p className="truncate text-[11px] text-ink-muted" title={k.nota}>{k.nota}</p>}
+            {k.nota && <p className="truncate text-2xs text-ink-muted" title={k.nota}>{k.nota}</p>}
           </div>
         ))}
       </div>
@@ -97,7 +97,7 @@ function Imagen({ url, abrir, pie, onAmpliar }) {
           <Maximize2 size={14} />
         </span>
       </button>
-      {pie && <figcaption className="mt-1 text-[11.5px] text-ink-muted">{pie}</figcaption>}
+      {pie && <figcaption className="mt-1 text-2xs text-ink-muted">{pie}</figcaption>}
     </figure>
   );
 }
@@ -105,12 +105,12 @@ function Imagen({ url, abrir, pie, onAmpliar }) {
 function Resumen({ titulo, texto, puntos }) {
   return (
     <div className="mt-2 rounded-lg border-l-2 border-gold bg-navy-900/50 px-3 py-2">
-      <p className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
+      <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
         <ListChecks size={14} className="text-gold" /> {titulo}
       </p>
-      {texto && <p className="whitespace-pre-line text-[13px] text-ink-muted">{texto}</p>}
+      {texto && <p className="whitespace-pre-line text-xs text-ink-muted">{texto}</p>}
       {puntos.length > 0 && (
-        <ul className="list-disc space-y-0.5 pl-4 text-[13px] text-ink-muted marker:text-gold">
+        <ul className="list-disc space-y-0.5 pl-4 text-xs text-ink-muted marker:text-gold">
           {puntos.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
@@ -125,8 +125,8 @@ function Entregable({ titulo, url, formato, descripcion }) {
         <FileText size={17} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-semibold text-ink">{titulo}</span>
-        <span className="block truncate text-[11.5px] text-ink-muted">{[formato, descripcion].filter(Boolean).join(' · ') || 'Abrir'}</span>
+        <span className="block truncate text-xs font-semibold text-ink">{titulo}</span>
+        <span className="block truncate text-2xs text-ink-muted">{[formato, descripcion].filter(Boolean).join(' · ') || 'Abrir'}</span>
       </span>
       <ExternalLink size={14} className="shrink-0 text-ink-faint" />
     </a>
@@ -173,14 +173,14 @@ export function Decision({ que, id, titulo, detalle, onDecidida }) {
   const etiqueta = pidiendo && BOTONES[que].find(([a]) => a === pidiendo);
   return (
     <div className="mt-2 rounded-lg border border-gold/40 bg-navy-900/60 px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-gold">{QUE[que]} #{id}</p>
-      {titulo && <p className="mt-0.5 text-[13.5px] font-semibold text-ink">{titulo}</p>}
-      {detalle && <p className="text-[12.5px] text-ink-muted">{detalle}</p>}
+      <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-gold">{QUE[que]} #{id}</p>
+      {titulo && <p className="mt-0.5 text-xs font-semibold text-ink">{titulo}</p>}
+      {detalle && <p className="text-xs text-ink-muted">{detalle}</p>}
       {estado ? (
-        <p className={`mt-2 text-[12.5px] font-medium ${estado.ok ? 'text-state-success' : 'text-state-danger'}`}>{estado.texto}</p>
+        <p className={`mt-2 text-xs font-medium ${estado.ok ? 'text-state-success' : 'text-state-danger'}`}>{estado.texto}</p>
       ) : pidiendo ? (
         <div className="mt-2">
-          <p className="text-[12.5px] text-ink">¿Seguro? {AVISO[`${que}:${pidiendo}`] ?? ''}</p>
+          <p className="text-xs text-ink">¿Seguro? {AVISO[`${que}:${pidiendo}`] ?? ''}</p>
           <div className="mt-1.5 flex gap-1.5">
             <Button size="sm" variant={etiqueta[2] === 'gold' ? 'gold' : 'danger'} disabled={mandando} onClick={confirmar}>
               {mandando ? 'Mandando…' : 'Sí'}

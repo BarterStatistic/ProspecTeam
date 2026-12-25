@@ -160,7 +160,7 @@ export default function ReglasPagoCard() {
   return (
     <Card className="p-4">
       <h3 className="text-sm font-semibold text-ink">Reglas de comisiones</h3>
-      <p className="mb-3 text-[11px] text-ink-faint">
+      <p className="mb-3 text-2xs text-ink-faint">
         Cambiar estas reglas recalcula al instante la fecha de pago de todas las comisiones.
       </p>
 
@@ -188,7 +188,7 @@ export default function ReglasPagoCard() {
             ))}
           </div>
         )}
-        <p className="mt-2 text-[11px] text-ink-faint">
+        <p className="mt-2 text-2xs text-ink-faint">
           {baseComisionDe(configComisiones) === BASE_PRECIO_LISTA
             ? 'Comisión total = (precio de lista + servicio si va incluido) × la tasa del tipo de venta. No dependen del enganche ni de las parcialidades.'
             : 'Comisión total = monto financiado × 3 % (Motoxpress) o 4 % (resto).'}{' '}
@@ -236,7 +236,7 @@ export default function ReglasPagoCard() {
         <div className="mb-2 flex items-center justify-between gap-3">
           <div>
             <h4 className="text-xs font-semibold text-ink">Semanas con corte especial</h4>
-            <p className="text-[11px] text-ink-faint">
+            <p className="text-2xs text-ink-faint">
               Las ventas facturadas dentro del rango se pagan en la fecha indicada.
             </p>
           </div>
@@ -246,7 +246,7 @@ export default function ReglasPagoCard() {
         </div>
 
         {excepciones.length === 0 ? (
-          <p className="py-3 text-center text-[11px] text-ink-faint">
+          <p className="py-3 text-center text-2xs text-ink-faint">
             Sin excepciones: aplica la regla base.
           </p>
         ) : (
@@ -299,7 +299,7 @@ export default function ReglasPagoCard() {
                     </Button>
                   </div>
                   {invertida && (
-                    <p className="flex items-center gap-1.5 text-[11px] text-state-warning">
+                    <p className="flex items-center gap-1.5 text-2xs text-state-warning">
                       <AlertTriangle size={12} />
                       La fecha final es anterior a la inicial: esta excepción no se aplicará.
                     </p>
@@ -325,10 +325,10 @@ export default function ReglasPagoCard() {
         <Button variant="outline" size="sm" onClick={renumerar}>
           <RefreshCw size={14} /> Renumerar mes en curso
         </Button>
-        <span className="text-[11px] text-ink-faint">
+        <span className="text-2xs text-ink-faint">
           Reordena la racha por fecha de facturación. Solo cuando corrijas o borres una venta.
         </span>
-        {mensaje && <span className="text-[11px] text-state-success">{mensaje}</span>}
+        {mensaje && <span className="text-2xs text-state-success">{mensaje}</span>}
       </div>
     </Card>
   );

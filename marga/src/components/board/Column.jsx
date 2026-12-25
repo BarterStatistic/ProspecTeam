@@ -21,7 +21,7 @@ export default function Column({ column, clients, locked = false, activa = true 
   // 7 of Procesos on a laptop), the board scrolls horizontally instead.
   return (
     <div
-      className={`h-full min-h-0 w-full shrink-0 flex-col md:flex md:w-auto md:min-w-[15rem] md:flex-1 md:shrink ${
+      className={`h-full min-h-0 w-full shrink-0 flex-col md:flex md:w-auto md:min-w-[15rem] tactil:md:min-w-[17.5rem] md:flex-1 md:shrink ${
         activa ? 'flex' : 'hidden'
       }`}
     >
@@ -30,7 +30,7 @@ export default function Column({ column, clients, locked = false, activa = true 
           Facturada"...) que se parte en dos renglones no empiece la zona de
           soltar más abajo que sus columnas vecinas de una sola línea. */}
       {/* En celular el nombre de la etapa ya está en las pestañas de arriba. */}
-      <div className="mb-2 hidden min-h-[2.5rem] items-center justify-between gap-2 px-1 md:flex">
+      <div className="mb-1.5 hidden min-h-[2.5rem] items-center justify-between gap-2 px-1 md:flex">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
           {locked && <Lock size={12} className="text-ink-faint" aria-label="Solo administrador" />}
           {column.label}

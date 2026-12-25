@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { CircleCheck, CircleDashed, CircleX, RefreshCw, TriangleAlert } from 'lucide-react';
 import Modal from '../ui/Modal.jsx';
 import { useData } from '../../context/DataContext.jsx';
-import { ETAPA_NOMBRE, ETAPAS, ESTADO_ETAPA_NOMBRE, estadoEtapa, hace, resumen } from '../../lib/dinamo.js';
+import {
+  comentariosBNC, diaCorto, ETAPA_NOMBRE, ETAPAS, ESTADO_ETAPA_NOMBRE, estadoEtapa, formatoFecha, hace, lecturaTarjeta, oracion,
+} from '../../lib/dinamo.js';
 
-// Folio y avance del crédito en Dinamo, dentro de la tarjeta de Procesos.
-// Los puntos son las 7 etapas de la bandeja con los colores de su leyenda;
-// tocarlos abre el detalle (buró, visitas, call center, evaluación).
+// Lo que la máquina leyó de Dinamo, dentro de la tarjeta de Procesos: qué hay
+// que corregir y por qué, y las 7 etapas con los colores de su leyenda.
+// Tocarlo abre el detalle (buró, visitas, call center, evaluación).
 
 const PUNTO = {
   ok: 'bg-state-success text-navy-900',
@@ -24,49 +26,104 @@ const TONO_RESUMEN = {
 };
 const CON_DETALLE = { BNC: 'bnc', VF: 'vf', CC: 'cc', EC: 'ec' };
 
-function Punto({ etapa, estado }) {
+/** Los 7 pasos en una línea: hechos, donde va y donde hay que corregir. */
+function Camino({ credito }) {
   return (
-    <span className="flex flex-col items-center gap-0.5" title={`${ETAPA_NOMBRE[etapa]}: ${ESTADO_ETAPA_NOMBRE[estado]}`}>
-      <span
-        className={`flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold leading-none ${PUNTO[estado]}`}
-        aria-hidden="true"
-      >
-        {SIMBOLO[estado]}
-      </span>
-      <span className="font-cifra text-[8px] uppercase leading-none text-ink-faint">{etapa === 'Captura' ? 'Cap' : etapa}</span>
+    <span className="-mx-2 mt-2 flex" aria-hidden="true">
+      {ETAPAS.map((e, i) => {
+        const estado = estadoEtapa(credito.etapas?.[e]);
+        const anterior = i > 0 && estadoEtapa(credito.etapas?.[ETAPAS[i - 1]]) === 'ok';
+        return (
+          <span key={e} className="relative flex min-w-0 flex-1 flex-col items-center gap-1" title={`${ETAPA_NOMBRE[e]}: ${ESTADO_ETAPA_NOMBRE[estado]}`}>
+            {i > 0 && <span className={`absolute right-1/2 top-[7px] h-0.5 w-full ${anterior ? 'bg-state-success/60' : 'bg-white/15'}`} />}
+            <MarcaEtapa estado={estado} />
+            <span className="text-2xs leading-none text-ink-faint">{{ Captura: 'Cap', DOC: 'Doc' }[e] ?? e}</span>
+          </span>
+        );
+      })}
     </span>
   );
 }
 
-/** Chip de folio + puntos de etapa. `noDrag` evita que el toque arrastre la tarjeta. */
+/** Marca de una etapa: color y símbolo, para no depender solo del color. */
+export function MarcaEtapa({ estado, className = 'h-4 w-4 rounded-full' }) {
+  const hueco = estado === 'proceso' ? 'border-2 border-sky2 bg-navy-900' : estado === 'vacio' ? 'border border-white/25 bg-navy-900' : PUNTO[estado];
+  return (
+    <span className={`relative z-[1] flex shrink-0 items-center justify-center text-[12px] font-bold leading-none ${hueco} ${className}`}>
+      {SIMBOLO[estado]}
+    </span>
+  );
+}
+
+const ICONO = { correccion: TriangleAlert, rechazado: CircleX, autorizado: CircleCheck, proceso: CircleDashed };
+const sinPunto = (t) => String(t ?? '').replace(/\.$/, '');
+
+/** «Referencia 2: no contesta…» con el dato en negritas y su fecha. */
+function Pendiente({ p }) {
+  return (
+    <span className={"line-clamp-3 text-xs text-ink-muted"}>
+      {p.que ? <b className="font-semibold text-ink">{p.que}{p.fecha ? ` (${diaCorto(p.fecha)})` : ''}: </b> : p.fecha && <b className="font-semibold text-ink">{diaCorto(p.fecha)}: </b>}
+      {sinPunto(p.que ? p.nota.charAt(0).toLowerCase() + p.nota.slice(1) : p.nota) || 'sin comentario'}
+    </span>
+  );
+}
+
+function Falta({ credito, l }) {
+  const [primero, ...mas] = l.pendientes;
+  const ultimo = l.movimientos[0];
+  return (
+    <>
+      {primero && <span className="mt-0.5 block"><Pendiente p={primero} /></span>}
+      {mas.length > 0 && (
+        <span className="mt-0.5 block text-xs text-ink-muted">
+          {mas.length === 1 ? 'También: ' : `Y ${mas.length} más: `}
+          <b className="font-semibold text-ink">{mas.map((p) => p.que ?? ETAPA_NOMBRE[p.etapa]).join(', ')}</b>
+        </span>
+      )}
+      {!primero && ultimo && l.estado === 'proceso' && (
+        <span className="mt-0.5 line-clamp-2 text-xs text-ink-muted">
+          <b className="font-semibold text-ink">{diaCorto(ultimo.fecha)}: </b>{sinPunto(ultimo.texto)}
+        </span>
+      )}
+      <Camino credito={credito} />
+    </>
+  );
+}
+
+/**
+ * Lo que Dinamo dice del crédito, dentro de la tarjeta de Procesos. Primero
+ * qué falta y por qué; después los 7 pasos. Todo el bloque abre el detalle.
+ */
 export default function EtapasDinamo({ folio, credito, noDrag }) {
   const [abierto, setAbierto] = useState(false);
   if (!folio) return null;
-  const r = credito ? resumen(credito) : null;
+  if (!credito) {
+    return <p className="mt-2 rounded-lg bg-navy-900/50 px-2.5 py-2 text-2xs text-ink-faint">Folio {folio} · Sin datos de Dinamo</p>;
+  }
+  const l = lecturaTarjeta(credito);
+  const Icon = ICONO[l.estado];
 
   return (
-    <div className="mt-2 rounded-lg bg-navy-900/50 px-2 py-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="shrink-0 whitespace-nowrap font-cifra text-[11px] text-gold">Folio {folio}</span>
-        {r ? (
-          <span className={`truncate text-[10px] font-medium ${TONO_RESUMEN[r.estado]}`}>{r.detalle}</span>
-        ) : (
-          <span className="text-[10px] italic text-ink-faint">Sin datos de Dinamo</span>
+    <div className="mt-2">
+      <button
+        type="button"
+        {...noDrag}
+        onClick={() => setAbierto(true)}
+        aria-label={`Ver detalle de Dinamo del folio ${folio}: ${l.titulo}`}
+        className="block w-full rounded-lg bg-navy-900/50 px-2.5 py-2 text-left transition hover:bg-navy-900 tactil:min-h-[44px]"
+      >
+        <span className="flex items-start gap-1.5">
+          <Icon size={16} className={`mt-px shrink-0 ${TONO_RESUMEN[l.estado]}`} />
+          <span className="min-w-0 flex-1 text-xs font-semibold text-ink">{l.titulo}</span>
+        </span>
+        <Falta credito={credito} l={l} />
+        {/* La hora de lectura está en la barra de Dinamo; aquí solo se avisa si ya salió. */}
+        {credito.desaparecido && (
+          <span className="mt-1.5 block text-2xs text-ink-faint">
+            Ya no está en la bandeja{credito.desaparecioEn ? ` (${hace(credito.desaparecioEn)})` : ''}
+          </span>
         )}
-      </div>
-      {credito && (
-        <button
-          type="button"
-          {...noDrag}
-          onClick={() => setAbierto(true)}
-          className="mt-1.5 flex w-full items-center justify-between gap-1 rounded-md px-0.5 py-0.5 transition hover:bg-white/5"
-          aria-label={`Ver detalle de Dinamo del folio ${folio}`}
-        >
-          {ETAPAS.map((e) => (
-            <Punto key={e} etapa={e} estado={estadoEtapa(credito.etapas?.[e])} />
-          ))}
-        </button>
-      )}
+      </button>
       {abierto && <DetalleDinamo credito={credito} onClose={() => setAbierto(false)} />}
     </div>
   );
@@ -205,7 +262,7 @@ function DetalleDinamo({ credito, onClose }) {
                 role="tab"
                 aria-selected={e === etapa}
                 onClick={() => setEtapa(e)}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition tactil:min-h-[44px] ${
                   e === etapa ? 'bg-gold/20 text-gold' : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
                 }`}
               >
@@ -235,7 +292,7 @@ function DetalleDinamo({ credito, onClose }) {
         </div>
 
         {estado === 'listo' && (
-          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-faint">
+          <div className="flex items-center justify-between gap-2 text-2xs text-ink-faint">
             <span>
               {credito.desaparecido ? 'Ya no está en la bandeja de Dinamo · último leído ' : 'Leído de Dinamo '}
               {hace(detalle.actualizado_en)}
@@ -245,7 +302,7 @@ function DetalleDinamo({ credito, onClose }) {
               <button
                 type="button"
                 onClick={pedir}
-                className="flex items-center gap-1 rounded-md px-2 py-1 text-sky2-light transition hover:bg-white/5"
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-sky2-light tactil:min-h-[44px] transition hover:bg-white/5"
               >
                 <RefreshCw size={12} /> Volver a leer
               </button>
@@ -255,12 +312,6 @@ function DetalleDinamo({ credito, onClose }) {
       </div>
     </Modal>
   );
-}
-
-/** «DATOS PERSONALES DEL CLIENTE» → «Datos personales del cliente». */
-function oracion(t) {
-  const s = String(t ?? '').trim().toLowerCase();
-  return s.replace(/\p{L}/u, (c) => c.toUpperCase());
 }
 
 function Estatus({ texto }) {
@@ -275,7 +326,7 @@ function Estatus({ texto }) {
           : e
             ? 'bg-sky2/15 text-sky2-light'
             : 'bg-white/5 text-ink-faint';
-  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${clase}`}>{texto ? oracion(texto) : 'Sin revisar'}</span>;
+  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium ${clase}`}>{texto ? oracion(texto) : 'Sin revisar'}</span>;
 }
 
 function Historial({ items }) {
@@ -283,7 +334,7 @@ function Historial({ items }) {
     <ol className="space-y-2">
       {items.map((h, i) => (
         <li key={i} className="rounded-lg bg-white/5 p-2">
-          <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] text-ink-faint">
+          <div className="mb-1 flex flex-wrap items-center gap-2 text-2xs text-ink-faint">
             <span className="font-medium text-ink-muted">{h.usuario}</span>
             <span>{h.fecha}</span>
             {h.estatus && <Estatus texto={h.estatus} />}
@@ -302,6 +353,9 @@ function ContenidoEtapa({ etapa, datos, pendiente }) {
   if (datos?.error) return <p className="text-state-danger">No se pudo leer esta página de Dinamo: {datos.error}</p>;
 
   if (etapa === 'BNC') {
+    // Dinamo manda la fecha partida en tres renglones; aquí se lee como el resto.
+    const comentarios = comentariosBNC(datos?.comentarios).reverse();
+    if (comentarios.length) return <Historial items={comentarios.map((c) => ({ usuario: 'Analista de buró', fecha: formatoFecha(c.fecha), comentario: c.texto }))} />;
     return datos?.comentarios ? (
       <pre className="whitespace-pre-wrap font-sans leading-snug">{datos.comentarios}</pre>
     ) : (

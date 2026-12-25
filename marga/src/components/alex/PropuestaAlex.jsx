@@ -16,7 +16,7 @@ const ESTADO = {
 export function Propuesta({ p, onDecidir, ocupado }) {
   return (
     <li className="border-b border-white/[0.08] py-3 last:border-0 last:pb-0">
-      <p className="text-[11.5px] text-ink-faint">
+      <p className="text-2xs text-ink-faint">
         #{p.id} · {TIPO_PROPUESTA[p.tipo] ?? p.tipo}
         {p.estado !== 'pendiente' && (
           <span className={`ml-2 font-semibold ${ESTADO[p.estado] ?? ''}`}>
@@ -26,17 +26,17 @@ export function Propuesta({ p, onDecidir, ocupado }) {
         )}
       </p>
       <p className="font-semibold text-ink">{p.titulo}</p>
-      {p.problema && <p className="mt-1 text-[12.5px] text-ink-muted">{p.problema}</p>}
+      {p.problema && <p className="mt-1 text-xs text-ink-muted">{p.problema}</p>}
       {p.directiva && (
-        <p className="mt-2 rounded-[10px] bg-navy-700 px-3 py-2 text-[12.5px] text-ink">
-          <span className="block text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+        <p className="mt-2 rounded-[10px] bg-navy-700 px-3 py-2 text-xs text-ink">
+          <span className="block text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
             {p.tipo === 'retirar' ? 'Directiva a retirar' : 'Lo que leería Alex'}
           </span>
           {p.directiva}
         </p>
       )}
-      {p.evidencia && p.estado === 'pendiente' && <p className="mt-1.5 text-[12px] text-ink-faint">Evidencia: {p.evidencia}</p>}
-      {p.impacto && p.estado === 'pendiente' && <p className="mt-1 text-[12px] text-ink-faint">Qué se espera: {p.impacto}</p>}
+      {p.evidencia && p.estado === 'pendiente' && <p className="mt-1.5 text-2xs text-ink-faint">Evidencia: {p.evidencia}</p>}
+      {p.impacto && p.estado === 'pendiente' && <p className="mt-1 text-2xs text-ink-faint">Qué se espera: {p.impacto}</p>}
       {p.estado === 'pendiente' && onDecidir && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <Button variant="gold" size="sm" disabled={ocupado} onClick={() => onDecidir(p, 'aprobar')}>
@@ -45,7 +45,7 @@ export function Propuesta({ p, onDecidir, ocupado }) {
           <Button variant="outline" size="sm" disabled={ocupado} onClick={() => onDecidir(p, 'rechazar')}>
             <X size={14} /> Rechazar
           </Button>
-          <span className="text-[11.5px] text-ink-faint">{efectoDeAprobar(p.tipo)}</span>
+          <span className="text-2xs text-ink-faint">{efectoDeAprobar(p.tipo)}</span>
         </div>
       )}
     </li>
@@ -85,11 +85,11 @@ export function PropuestasAlexPendientes({ onCambio }) {
     <Card className="p-4">
       <div className="mb-2 flex items-center gap-2">
         <Bot size={16} className="text-sky2" />
-        <h3 className="font-head text-[15.5px] font-bold text-ink">Supervisor de Alex</h3>
+        <h3 className="font-head text-base font-bold text-ink">Supervisor de Alex</h3>
         <span className="m-chip bg-white/5 text-ink-muted">{lista.length}</span>
       </div>
       {aviso && (
-        <p className="mb-2 flex items-start gap-2 rounded-[10px] bg-navy-700 px-3 py-2 text-[12.5px] text-ink-muted">
+        <p className="mb-2 flex items-start gap-2 rounded-[10px] bg-navy-700 px-3 py-2 text-xs text-ink-muted">
           {aviso.ok ? <Check size={15} className="mt-px text-state-success" /> : <AlertTriangle size={15} className="mt-px text-state-danger" />}
           {aviso.texto}
         </p>

@@ -1,6 +1,8 @@
+import { confirmar, mostrarError } from '../components/ui/Dialogo.jsx';
 import { useMemo, useState } from 'react';
 import { Wallet, TrendingUp, Banknote, Flame, Trash2, Pencil, StickyNote, UserCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { Ficha, GrupoFichas } from '../components/ui/Filtros.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 import { canViewComisiones, isAdmin } from '../lib/permissions.js';
@@ -27,15 +29,15 @@ import SelectorMes from '../components/ui/SelectorMes.jsx';
 const SIN_PROMOTOR = '__sin_promotor__';
 
 function StatCard({ icon: Icon, label, value, hint, tone = 'sky' }) {
-  const TONES = { sky: 'text-sky2', gold: 'text-gold', success: 'text-state-success', purple: 'text-purple-300' };
+  const TONES = { sky: 'text-sky2', gold: 'text-gold', success: 'text-state-success', purple: 'text-morado' };
   return (
     <Card className="p-4">
       <div className="flex items-center gap-2 text-xs text-ink-muted">
         <Icon size={14} className={TONES[tone]} />
         {label}
       </div>
-      <p className="mt-1 text-2xl font-bold text-ink">{value}</p>
-      {hint && <p className="text-[11px] text-ink-faint">{hint}</p>}
+      <p className="mt-1 font-head text-xl font-extrabold tabular-nums text-ink xl:text-dato">{value}</p>
+      {hint && <p className="text-2xs text-ink-faint">{hint}</p>}
     </Card>
   );
 }
@@ -55,7 +57,7 @@ function EstadoPago({ comision, admin, onToggle }) {
       type="button"
       onClick={() => onToggle(comision.id, !comision.pagado)}
       title={comision.pagado ? 'Marcar como pendiente de pago' : 'Marcar como pagada'}
-      className={`m-chip transition ${tono} ${
+      className={`m-chip min-h-[28px] px-2.5 transition tactil:min-h-[44px] ${tono} ${
         comision.pagado ? 'hover:bg-state-success/25' : 'hover:bg-state-warning/25'
       }`}
     >
@@ -141,11 +143,11 @@ export default function ComisionesView() {
   // luego los pasados. Solo el pago pendiente más cercano lleva "Próximo".
   const grupos = useMemo(() => agruparPorPago(visibles, Date.now()), [visibles]);
 
-  function confirmarEliminar(c) {
+  async function confirmarEliminar(c) {
     if (
-      window.confirm(
-        `¿Eliminar la comisión de ${c.clienteNombre}? La tarjeta quedará sin facturación.`,
-      )
+      await confirmar(`¿Eliminar la comisión de ${c.clienteNombre}? La tarjeta quedará sin facturación.`, {
+        titulo: 'Eliminar comisión', accion: 'Eliminar', peligro: true,
+      })
     ) {
       eliminarComision(c.id);
     }
@@ -173,7 +175,7 @@ export default function ComisionesView() {
   function editar(comision) {
     const cliente = clients.find((c) => c.id === comision.clienteId);
     if (!cliente) {
-      window.alert('El cliente de esta venta ya no existe; no se puede editar la facturación.');
+      mostrarError('El cliente de esta venta ya no existe; no se puede editar la facturación.');
       return;
     }
     openFacturacion(cliente);
@@ -204,7 +206,7 @@ export default function ComisionesView() {
           <Card className="p-4">
             <div className="flex items-center gap-2 text-xs text-ink-muted">
               <Flame size={14} className="text-gold" /> Racha de este mes
-              <span className="ml-auto text-[11px] text-ink-faint">
+              <span className="ml-auto text-2xs text-ink-faint">
                 {etiquetaMes(claveHoy)}
                 {periodoHoy &&
                   ` · ${formatDateShort(periodoHoy.inicio)} – ${formatDateShort(periodoHoy.fin)}`}
@@ -214,7 +216,7 @@ export default function ComisionesView() {
               {NIVELES_RACHA.map((pct, i) => (
                 <span
                   key={pct}
-                  className={`flex-1 rounded-full py-1 text-center text-[11px] font-semibold transition ${
+                  className={`flex-1 rounded-full py-1 text-center text-2xs font-semibold transition ${
                     i < rachaActual ? 'bg-gold/20 text-gold' : 'bg-white/5 text-ink-faint'
                   }`}
                 >
@@ -222,7 +224,7 @@ export default function ComisionesView() {
                 </span>
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-ink-faint">
+            <p className="mt-2 text-2xs text-ink-faint">
               {rachaActual >= NIVELES_RACHA.length
                 ? '¡Racha completa! 35% + bono mensual'
                 : `Llevas ${rachaActual} venta${rachaActual === 1 ? '' : 's'} este mes.`}
@@ -232,7 +234,7 @@ export default function ComisionesView() {
 
         {admin && (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-4">
               <StatCard
                 icon={Wallet}
                 label={mes === TODO_EL_HISTORICO ? 'Ingreso total global' : `Ingreso de ${etiquetaMes(mes)}`}
@@ -264,60 +266,18 @@ export default function ComisionesView() {
               />
             </div>
 
-            <Card className="p-4">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-medium text-ink-faint">Vendedor:</span>
-                <button
-                  onClick={() => setFiltroVendedor('')}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                    filtroVendedor === ''
-                      ? 'bg-gold/20 text-gold'
-                      : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
-                  }`}
-                >
-                  Todo el equipo
-                </button>
-                {teamUsernames.map((name) => {
-                  const on = filtroVendedor === name;
-                  const color = sellerColor(name, sellerColors);
-                  return (
-                    <button
-                      key={name}
-                      onClick={() => setFiltroVendedor(on ? '' : name)}
-                      className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
-                        on ? 'text-ink' : 'text-ink-muted hover:text-ink'
-                      }`}
-                      style={{ backgroundColor: on ? `${color}33` : 'rgba(255,255,255,0.05)' }}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: color }}
-                      />
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-medium text-ink-faint">Promotor:</span>
-                {[
-                  { id: '', label: 'Todos' },
-                  ...promotores.map((p) => ({ id: p, label: p })),
-                  { id: SIN_PROMOTOR, label: 'Sin promotor' },
-                ].map(({ id, label }) => (
-                  <button
-                    key={id || 'todos'}
-                    onClick={() => setFiltroPromotor(filtroPromotor === id ? '' : id)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                      filtroPromotor === id
-                        ? 'bg-purple-500/20 text-purple-200'
-                        : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
-                    }`}
-                  >
-                    {label}
-                  </button>
+            <Card className="flex flex-wrap gap-x-6 gap-y-2.5 px-4 py-3">
+              <GrupoFichas etiqueta="Vendedor">
+                <Ficha activa={filtroVendedor === ''} onClick={() => setFiltroVendedor('')}>Todo el equipo</Ficha>
+                {teamUsernames.map((name) => (
+                  <Ficha key={name} activa={filtroVendedor === name} color={sellerColor(name, sellerColors)} onClick={() => setFiltroVendedor(filtroVendedor === name ? '' : name)}>{name}</Ficha>
                 ))}
-              </div>
+              </GrupoFichas>
+              <GrupoFichas etiqueta="Promotor">
+                {[{ id: '', label: 'Todos' }, ...promotores.map((p) => ({ id: p, label: p })), { id: SIN_PROMOTOR, label: 'Sin promotor' }].map(({ id, label }) => (
+                  <Ficha key={id || 'todos'} activa={filtroPromotor === id} onClick={() => setFiltroPromotor(filtroPromotor === id ? '' : id)}>{label}</Ficha>
+                ))}
+              </GrupoFichas>
             </Card>
           </>
         )}
@@ -370,7 +330,7 @@ export default function ComisionesView() {
               {/* Celular: una tarjeta por comisión. La tabla necesita 820 px y
                   en un teléfono dejaba fuera la mitad de las columnas. La
                   fecha de pago no se repite: es la del encabezado del grupo. */}
-              <ul className="space-y-2 md:hidden">
+              <ul className="grid gap-2 lg:grid-cols-2 xl:hidden">
                 {filas.map((c) => {
                   const color = sellerColor(c.vendedor, sellerColors);
                   return (
@@ -388,7 +348,7 @@ export default function ComisionesView() {
                           <p className="text-sm font-semibold text-gold">
                             {formatMXN(c.comisionVendedor)}
                           </p>
-                          <p className="text-[11px] text-ink-faint">Comisión vendedor</p>
+                          <p className="text-2xs text-ink-faint">Comisión vendedor</p>
                         </div>
                       </div>
 
@@ -398,13 +358,13 @@ export default function ComisionesView() {
                           <>
                             <span
                               className="m-chip font-semibold"
-                              style={{ backgroundColor: `${color}26`, color }}
+                              style={{ backgroundColor: `${color}26`, color: `color-mix(in oklab, ${color} 55%, rgb(var(--ink)))` }}
                             >
                               {c.vendedor || 'Sin asignar'}
                             </span>
                             <span
                               className={`m-chip ${
-                                c.promotor ? 'bg-purple-500/15 text-purple-200' : 'bg-white/5 text-ink-muted'
+                                c.promotor ? 'bg-morado/15 text-morado' : 'bg-white/5 text-ink-muted'
                               }`}
                             >
                               Promotor: {c.promotor || PROMOTOR_DEFAULT}
@@ -453,41 +413,37 @@ export default function ComisionesView() {
                 })}
               </ul>
 
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden overflow-x-auto xl:block">
                 {/* table-fixed + anchos fijos: cada grupo es su propia tabla y,
                     con anchos automáticos, las columnas quedaban desalineadas
                     de un grupo a otro. Cliente toma el espacio que sobra. La
                     fecha de pago no tiene columna: es la del encabezado. */}
                 <table
-                  className={`w-full table-fixed text-left text-xs ${admin ? 'min-w-[1236px]' : 'min-w-[1120px]'}`}
+                  className={`w-full table-fixed text-left text-xs ${admin ? 'min-w-[1000px]' : ''}`}
                 >
                   <colgroup>
-                    {admin && <col className="w-[136px]" />}
-                    <col className="w-[32px]" />
                     <col />
-                    {admin && <col className="w-[124px]" />}
-                    <col className={admin ? 'w-[100px]' : 'w-[160px]'} />
-                    {admin && <col className="w-[124px]" />}
-                    {admin && <col className="w-[116px]" />}
-                    <col className="w-[136px]" />
-                    {admin && <col className="w-[116px]" />}
-                    <col className="w-[100px]" />
+                    {admin && <col className="w-[128px]" />}
+                    {admin && <col className="w-[118px]" />}
+                    {admin && <col className="w-[106px]" />}
+                    {admin && <col className="w-[104px]" />}
+                    <col className={admin ? 'w-[104px]' : 'w-[160px]'} />
+                    {admin && <col className="w-[104px]" />}
+                    <col className="w-[104px]" />
                     {admin && <col className="w-[84px]" />}
                   </colgroup>
                   <thead className="text-ink-faint">
                     <tr className="border-b border-white/10">
+                      <th className="py-2 pr-3 font-medium">Cliente y venta</th>
                       {admin && <th className="py-2 pr-3 font-medium">Vendedor</th>}
-                      <th className="py-2 pr-3 text-right font-medium">#</th>
-                      <th className="py-2 pr-3 font-medium">Cliente</th>
                       {admin && <th className="py-2 pr-3 font-medium">Promotor (10 %)</th>}
-                      <th className="py-2 pr-3 font-medium">Moto</th>
                       {admin && (
-                        <th className="py-2 pr-3 text-right font-medium">Base comisión</th>
+                        <th className="py-2 pr-3 text-right font-medium">Base</th>
                       )}
                       {admin && (
                         <th className="py-2 pr-3 text-right font-medium">Comisión total</th>
                       )}
-                      <th className="py-2 pr-3 text-right font-medium">Comisión vendedor</th>
+                      <th className="py-2 pr-3 text-right font-medium">Del vendedor</th>
                       {admin && <th className="py-2 pr-3 text-right font-medium">Ingreso admin</th>}
                       <th className="py-2 pr-3 text-center font-medium">Pago</th>
                       {admin && <th className="py-2 font-medium" />}
@@ -496,36 +452,37 @@ export default function ComisionesView() {
                   <tbody>
                     {filas.map((c) => (
                       <tr key={c.id} className="border-b border-white/5">
+                        <td className="break-words py-2 pr-3 text-ink">
+                          {c.clienteNombre}
+                          <span className="block text-2xs text-ink-faint">Venta #{c.numeroVenta} · {c.moto}</span>
+                        </td>
                         {admin && (
                           <td className="py-2 pr-3">
                             <span
                               className="m-chip font-semibold"
                               style={{
                                 backgroundColor: `${sellerColor(c.vendedor, sellerColors)}26`,
-                                color: sellerColor(c.vendedor, sellerColors),
+                                color: `color-mix(in oklab, ${sellerColor(c.vendedor, sellerColors)} 55%, rgb(var(--ink)))`,
                               }}
                             >
                               {c.vendedor || 'Sin asignar'}
                             </span>
                           </td>
                         )}
-                        <td className="py-2 pr-3 text-right text-ink-muted">{c.numeroVenta}</td>
-                        <td className="break-words py-2 pr-3 text-ink">{c.clienteNombre}</td>
                         {admin && (
                           <td className="break-words py-2 pr-3 text-ink-muted">
                             {c.promotor || PROMOTOR_DEFAULT}
                             {c.promotor && (
-                              <span className="block font-semibold text-purple-200">
+                              <span className="block font-semibold text-morado">
                                 {formatMXN(c.comisionPromotor ?? 0)}
                               </span>
                             )}
                           </td>
                         )}
-                        <td className="break-words py-2 pr-3 text-ink-muted">{c.moto}</td>
                         {admin && (
                           <td className="py-2 pr-3 text-right text-sky2">
                             {formatMXN(baseMostrada(c).monto)}
-                            <span className="block text-[10px] text-ink-faint">
+                            <span className="block text-2xs text-ink-faint">
                               {baseMostrada(c).etiqueta}
                             </span>
                           </td>

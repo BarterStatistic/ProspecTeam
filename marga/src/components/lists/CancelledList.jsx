@@ -1,3 +1,4 @@
+import { confirmar, mostrarError } from '../ui/Dialogo.jsx';
 import { useMemo, useState } from 'react';
 import { XCircle, Trash2, Phone, Bike, RotateCcw, CalendarX } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -72,10 +73,11 @@ function CancelledRow({ client }) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() =>
-              confirm(mensajeEliminarCliente(client, comisionesDeCliente(client))) &&
-              deleteClient(client.id).catch((err) => alert(err.message))
-            }
+            className="shrink-0"
+            onClick={async () => {
+              if (await confirmar(mensajeEliminarCliente(client, comisionesDeCliente(client)), { titulo: 'Eliminar cliente', accion: 'Eliminar', peligro: true }))
+                deleteClient(client.id).catch((err) => mostrarError(err.message));
+            }}
             aria-label="Eliminar"
           >
             <Trash2 size={16} className="text-state-danger" />

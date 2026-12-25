@@ -4,6 +4,26 @@
 
 :root {
   color-scheme: dark;
+  /* Tema oscuro: los colores de siempre… */
+  --navy-900: 7 14 29; --navy-800: 13 25 48; --navy-700: 19 35 63; --navy-600: 27 46 82; --navy-500: 37 64 108;
+  --oro: 255 209 26; --oro-claro: 255 224 102; --oro-oscuro: 230 184 0; --oro-texto: 255 209 26;
+  --cielo: 86 198 250; --cielo-claro: 125 211 252; --cielo-oscuro: 14 165 233;
+  --ink: 248 250 252; --ink-muted: 174 184 203; --ink-faint: 147 160 184;
+  --ok: 74 222 128; --mal: 255 140 140;
+  /* …salvo el aviso: el ámbar se confundía con el dorado y ahora es naranja. */
+  --aviso: 255 159 90; --calor: 255 138 91; --morado: 216 180 254;
+  --capa: 255 255 255;
+  --sombra: 0 4px 24px -8px rgb(0 0 0 / 0.5);
+}
+html[data-tema='claro'] {
+  color-scheme: light;
+  --navy-900: 243 244 246; --navy-800: 255 255 255; --navy-700: 233 236 241; --navy-600: 213 218 227; --navy-500: 185 194 208;
+  --oro-texto: 118 80 0; --oro-claro: 255 216 58;
+  --cielo: 8 88 142; --cielo-claro: 8 88 142; --cielo-oscuro: 8 80 128;
+  --ink: 13 25 48; --ink-muted: 70 83 109; --ink-faint: 86 98 122;
+  --ok: 17 100 48; --mal: 160 30 30; --aviso: 150 65 0; --calor: 178 62 12; --morado: 107 33 168;
+  --capa: 13 25 48;
+  --sombra: 0 1px 2px rgb(13 25 48 / 0.06), 0 6px 16px -10px rgb(13 25 48 / 0.25);
 }
 
 html,
@@ -14,8 +34,8 @@ body,
 
 body {
   margin: 0;
-  background-color: #070e1d;
-  color: #f8fafc;
+  background-color: rgb(var(--navy-900));
+  color: rgb(var(--ink));
   font-family: 'Figtree', 'Inter', system-ui, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -24,14 +44,14 @@ body {
 /* Custom scrollbars that fit the dark theme */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #25406c transparent;
+  scrollbar-color: rgb(var(--navy-500)) transparent;
 }
 *::-webkit-scrollbar {
   width: 9px;
   height: 9px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #25406c;
+  background: rgb(var(--navy-500));
   border-radius: 999px;
 }
 *::-webkit-scrollbar-thumb:hover {
@@ -52,7 +72,7 @@ body {
     @apply block text-xs font-medium text-ink-muted mb-1.5;
   }
   .m-chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium;
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium;
   }
 }
 
@@ -96,7 +116,7 @@ body {
   z-index: 100;
   display: grid;
   place-items: center;
-  background: #070e1d;
+  background: rgb(var(--navy-900));
   animation: m-splash-out 0.55s 1.4s cubic-bezier(0.6, 0, 0.2, 1) forwards;
 }
 .m-splash::before {
@@ -159,7 +179,7 @@ body {
 
 /* Teclas del glosario de atajos. */
 .m-kbd {
-  @apply rounded-md border border-b-2 border-white/10 bg-navy-900 px-1.5 py-px text-[11px] font-semibold text-ink-muted;
+  @apply rounded-md border border-b-2 border-white/10 bg-navy-900 px-1.5 py-px text-2xs font-semibold text-ink-muted;
 }
 
 /* Orbe de Marga (modo conversación por voz). --nivel (0 a 1) es el volumen del micrófono mientras
@@ -240,3 +260,20 @@ body {
   .mg-crece, .mg-crece-abajo, .mg-crece-x, .mg-crece-centro, .mg-traza, .mg-aparece, .mg-brota, .mg-arco, .mg-aguja, .mg-ventana { animation: none !important; }
   .mg-traza { stroke-dasharray: none; }
 }
+
+/* Pantallas que se tocan: zona de 44 px sin agrandar el renglón. */
+@media (pointer: coarse) {
+  .m-toque, .m-toque-alto { position: relative; }
+  .m-toque::after { content: ''; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .m-toque-alto::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(44px, 100%); transform: translateY(-50%); }
+  .m-input, select { min-height: 44px; }
+  input[type='range'] { height: 44px; }
+}
+/* Celular: cada filtro en una fila que se desliza, en vez de varios renglones. */
+@media (max-width: 767px) {
+  .m-fila { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; width: 100%; margin-right: -16px; padding-right: 24px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .m-fila::-webkit-scrollbar { display: none; }
+  .m-fila > * { flex-shrink: 0; }
+}
+.m-vertical { writing-mode: vertical-rl; }

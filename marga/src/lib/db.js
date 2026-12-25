@@ -407,13 +407,14 @@ export async function applyBoardReorder(
 }
 
 /** Move a client to "Clientes cancelados" with a rejection note, stamping the cancellation date. */
-export async function cancelClient(id, notasRechazo = '') {
+export async function cancelClient(id, notasRechazo = '', motivoCancelacion = '') {
   const ts = now();
   await store.patchClient(id, {
     section: 'cancelados',
     stage: '',
     order: nextOrder('cancelados', ''),
     notasRechazo,
+    motivoCancelacion,
     fechaCancelacion: ts,
     updatedAt: ts,
   });

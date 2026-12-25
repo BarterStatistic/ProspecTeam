@@ -54,8 +54,8 @@ function Pasos({ actual }) {
         return (
           <li key={numero} className="flex items-center gap-1.5">
             <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold
-                ${activo ? 'bg-gold text-navy-900' : ''}
+              className={`flex h-5 w-5 items-center justify-center rounded-full text-2xs font-semibold
+                ${activo ? 'bg-gold text-sobre' : ''}
                 ${hecho ? 'bg-state-success/20 text-state-success' : ''}
                 ${!activo && !hecho ? 'bg-white/5 text-ink-faint' : ''}`}
             >
@@ -333,7 +333,7 @@ export default function BuroAutomaticoView() {
                     </div>
                   )}
 
-                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-faint">
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-2xs text-ink-faint">
                     {LEYENDA_ORIGEN.map(({ origen, texto }) => (
                       <span key={origen} className="flex items-center gap-1.5">
                         <PuntoOrigen origen={origen} /> {texto}
@@ -424,7 +424,7 @@ export default function BuroAutomaticoView() {
 
           {/* El canvas se monta siempre (oculto con la tarjeta) porque
               `dibujarComprobante` necesita el nodo real para pintar. */}
-          <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-white">
+          <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-blanco">
             <canvas
               ref={lienzo}
               width={LIENZO.ancho}
@@ -448,7 +448,7 @@ export default function BuroAutomaticoView() {
           </div>
         </Card>
 
-        <p className="pb-2 text-center text-[11px] text-ink-faint">
+        <p className="pb-2 text-center text-2xs text-ink-faint">
           Consultar buró de crédito requiere autorización expresa del titular (LRSIC art. 28).
           Esta herramienta no la recaba.
         </p>

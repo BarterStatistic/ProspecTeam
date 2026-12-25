@@ -33,6 +33,8 @@ import CancelModal from '../forms/CancelModal.jsx';
 import ProfileModal from '../forms/ProfileModal.jsx';
 import FacturacionModal from '../forms/FacturacionModal.jsx';
 import GlobalSearch from '../Search/GlobalSearch.jsx';
+import Dialogo from '../ui/Dialogo.jsx';
+import { cerrarVentana } from '../ui/Modal.jsx';
 
 const VIEWS = {
   midia: MiDiaView,
@@ -61,6 +63,8 @@ export default function AppShell() {
   // Land on the first section this role can actually open: a promotor has no
   // access to Prospectos, so hardcoding it would leave them on a blank shell.
   const [active, setActive] = useState(() => vistaInicial(role));
+  // Pestaña con la que debe abrir la sección (p. ej. Mi día › Decisiones).
+  const [pestanaPedida, setPestanaPedida] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -89,13 +93,40 @@ export default function AppShell() {
   }, [puedeBartersito]);
 
   const goToSection = useCallback(
-    (section) => {
+    (section, { pestana = null } = {}) => {
       if (!canViewSection(role, section)) return;
+      setPestanaPedida(pestana);
       setActive(section);
       setMoreOpen(false);
+      // Cada sección es un paso del historial: el botón Atrás del teléfono
+      // regresa a la anterior en vez de cerrar la app.
+      if (encima.current.active !== section) window.history.pushState({ vista: section }, '');
     },
     [role],
   );
+  // Lo que está encima de la sección y no es una ventana (Modal): Atrás lo cierra primero.
+  const encima = useRef(null);
+  encima.current = {
+    active,
+    cerrar:
+      (searchOpen && (() => setSearchOpen(false))) ||
+      (bartersitoOpen && (() => setBartersitoOpen(false))) ||
+      (moreOpen && (() => setMoreOpen(false))) ||
+      null,
+  };
+  useEffect(() => {
+    const alVolver = (e) => {
+      const { active: vista, cerrar } = encima.current;
+      if (cerrarVentana() || cerrar) {
+        cerrar?.();
+        window.history.pushState({ vista }, '');
+        return;
+      }
+      setActive(e.state?.vista ?? vistaInicial(role));
+    };
+    window.addEventListener('popstate', alVolver);
+    return () => window.removeEventListener('popstate', alVolver);
+  }, [role]);
 
   const avisar = useCallback((texto, onUndo = null) => {
     clearTimeout(avisoTimer.current);
@@ -112,6 +143,7 @@ export default function AppShell() {
   const ui = useMemo(
     () => ({
       active,
+      pestanaPedida,
       goToSection,
       openAddClient,
       openEditClient: (client) => setForm({ open: true, initial: client }),
@@ -123,7 +155,7 @@ export default function AppShell() {
       openBartersito: () => puedeBartersito && setBartersitoOpen(true),
       avisar,
     }),
-    [active, goToSection, openAddClient, puedeBartersito, avisar],
+    [active, pestanaPedida, goToSection, openAddClient, puedeBartersito, avisar],
   );
 
   // Sección donde "Nuevo cliente" agrega: el tablero abierto si este rol puede
@@ -192,7 +224,7 @@ export default function AppShell() {
               <button
                 onClick={() => openAddClient(active)}
                 aria-label="Agregar cliente"
-                className="absolute bottom-4 right-4 z-20 grid h-14 w-14 place-items-center rounded-[18px] bg-gold text-navy-900 shadow-[0_8px_20px_-6px_rgba(255,209,26,0.5)] transition active:scale-95 md:hidden"
+                className="absolute bottom-4 right-4 z-20 grid h-14 w-14 place-items-center rounded-[18px] bg-gold text-sobre shadow-[0_8px_20px_-6px_rgba(255,209,26,0.5)] transition active:scale-95 md:hidden"
               >
                 <Plus size={26} />
               </button>
@@ -227,7 +259,7 @@ export default function AppShell() {
                 aviso.onUndo();
                 setAviso(null);
               }}
-              className="font-bold underline"
+              className="min-h-[32px] px-1 font-bold underline"
             >
               Deshacer
             </button>
@@ -245,6 +277,7 @@ export default function AppShell() {
         initial={form.initial}
         onClose={() => setForm({ open: false, initial: null })}
       />
+      <Dialogo />
       <CancelModal client={cancelTarget} onClose={() => setCancelTarget(null)} />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />

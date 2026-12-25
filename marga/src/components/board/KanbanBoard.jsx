@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -26,6 +26,8 @@ import { resolveTransition } from '../../lib/db.js';
 import { regresoAColumna, ordenPila } from '../../lib/clients.js';
 import { sinAtender } from '../../lib/seguimiento.js';
 import { ArrowRight, ChevronDown, SlidersHorizontal, UserX } from 'lucide-react';
+import { Ficha, GrupoFichas } from '../ui/Filtros.jsx';
+import useMenuFlotante, { OpcionMenu } from '../ui/useMenuFlotante.jsx';
 import Column, { COLUMN_PREFIX } from './Column.jsx';
 import { CardBody } from './ClientCard.jsx';
 import LeyendaProspectos from './LeyendaProspectos.jsx';
@@ -35,43 +37,28 @@ import DinamoEnVivo from '../dinamo/DinamoEnVivo.jsx';
 const ALL = '__all__';
 const UNASSIGNED = '__unassigned__';
 
-/** One row of filter chips ("Todos" + one per name), tinted by `colorOf`. */
+/** Fichas de un filtro. Con una sola opción no filtra nada, así que no se dibuja. */
 function FilterRow({ label, items, value, onChange, colorOf }) {
-  if (items.length === 0) return null;
+  if (items.length < 2) return null;
+  const corto = (nombre) => {
+    const primero = nombre.split(' ')[0];
+    return items.filter((i) => i.label.split(' ')[0] === primero).length > 1 || nombre.startsWith('Sin ') ? nombre : primero;
+  };
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-xs font-medium text-ink-faint">{label}</span>
-      <button
-        onClick={() => onChange(ALL)}
-        className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-          value === ALL
-            ? 'bg-gold/20 text-gold'
-            : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
-        }`}
-      >
-        Todos
-      </button>
-      {items.map((item) => {
-        const active = value === item.value;
-        const color = colorOf(item.value);
-        return (
-          <button
-            key={item.value}
-            onClick={() => onChange(active ? ALL : item.value)}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
-              active ? 'text-ink' : 'text-ink-muted hover:text-ink'
-            }`}
-            style={{ backgroundColor: active ? `${color}33` : 'rgba(255,255,255,0.05)' }}
-          >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-            {item.label}
-          </button>
-        );
-      })}
-    </div>
+    <GrupoFichas etiqueta={label}>
+      <Ficha activa={value === ALL} onClick={() => onChange(ALL)}>Todos</Ficha>
+      {items.map((item) => (
+        <Ficha
+          key={item.value}
+          activa={value === item.value}
+          color={colorOf(item.value)}
+          title={item.label}
+          onClick={() => onChange(value === item.value ? ALL : item.value)}
+        >
+          {corto(item.label)}
+        </Ficha>
+      ))}
+    </GrupoFichas>
   );
 }
 
@@ -104,14 +91,8 @@ export default function KanbanBoard({ section }) {
   // pestaña o deslizando el dedo hacia los lados.
   const [etapaMovil, setEtapaMovil] = useState(columns[0].id);
   const indiceEtapa = Math.max(0, columns.findIndex((c) => c.id === etapaMovil));
-  const tabsRef = useRef(null);
+  const listaEtapas = useMenuFlotante(300);
   const toque = useRef(null);
-  useEffect(() => {
-    tabsRef.current
-      ?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [etapaMovil]);
-
   function alTocar(e) {
     const t = e.touches[0];
     toque.current = { x: t.clientX, y: t.clientY };
@@ -279,6 +260,16 @@ export default function KanbanBoard({ section }) {
     }
   }
 
+  const colorDe = (v) => (v === UNASSIGNED ? UNASSIGNED_COLOR : sellerColor(v, sellerColors));
+  const hayFiltros = sellers.length > 1 || promotores.length > 1;
+  const ayudaTablero = section === 'procesos' ? <DinamoEnVivo /> : section === 'prospectos' ? <LeyendaProspectos /> : null;
+  const filtros = (
+    <>
+      <FilterRow label="Vendedor" items={sellers} value={sellerFilter} onChange={setSellerFilter} colorOf={colorDe} />
+      <FilterRow label="Promotor" items={promotores} value={promotorFilter} onChange={setPromotorFilter} colorOf={colorDe} />
+    </>
+  );
+
   return (
     <DndContext
       sensors={sensors}
@@ -292,119 +283,94 @@ export default function KanbanBoard({ section }) {
       onDragEnd={handleDragEnd}
     >
       <div className="flex h-full flex-col">
-        {(sellers.length > 0 || promotores.length > 0 || esPila) && (
-          <div className="px-4 pt-3 sm:px-6">
-            <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setFiltrosAbiertos((v) => !v)}
-              aria-expanded={filtrosAbiertos}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition md:hidden ${
-                filtrosActivos
-                  ? 'border-gold/30 bg-gold/10 text-gold'
-                  : 'border-white/10 text-ink-muted hover:bg-white/5 hover:text-ink'
-              }`}
+        {/* Una sola barra: filtros, «Sin atender», Dinamo y la simbología. */}
+        <div className="hidden shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-2.5 md:flex">
+          {esPila && (
+            <Ficha
+              activa={soloSinAtender}
+              tono="mal"
+              onClick={() => setSoloSinAtender((v) => !v)}
+              title="Clientes sin vendedor asignado, o de Alex a los que nadie les ha escrito"
             >
-              <SlidersHorizontal size={14} />
-              Filtros
-              {filtrosActivos > 0 && (
-                <span className="m-chip bg-gold/20 text-gold">{filtrosActivos}</span>
-              )}
-              <ChevronDown
-                size={14}
-                className={`transition ${filtrosAbiertos ? 'rotate-180' : ''}`}
-              />
+              <UserX size={15} className={sinAtenderTotal > 0 ? 'text-state-danger' : ''} />
+              Sin atender <b className="tabular-nums">{sinAtenderTotal}</b>
+            </Ficha>
+          )}
+          {filtros}
+          <div className="ml-auto">{ayudaTablero}</div>
+        </div>
+
+        {/* Celular: las 7 etapas caben sin deslizar; abajo, el nombre completo
+            (toca para ver la lista), los filtros y Dinamo o la simbología. */}
+        <div className="shrink-0 px-3 pt-2.5 md:hidden">
+          <div role="tablist" aria-label="Etapas" className="flex gap-1">
+            {columns.map((col) => {
+              const on = col.id === etapaMovil;
+              const salta = AUTO_TRANSITIONS[`${section}:${col.id}`];
+              return (
+                <button
+                  key={col.id}
+                  role="tab"
+                  aria-selected={on}
+                  aria-label={salta ? col.label : `${col.label}: ${grouped[col.id].length}`}
+                  onClick={() => setEtapaMovil(col.id)}
+                  className={`grid h-11 min-w-0 flex-1 place-items-center rounded-lg text-sm font-bold tabular-nums transition ${
+                    on ? 'bg-gold text-sobre' : 'bg-white/[0.06] text-ink-muted'
+                  }`}
+                >
+                  {salta ? <ArrowRight size={17} /> : grouped[col.id].length}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-1.5 py-1.5">
+            <button
+              ref={listaEtapas.ref}
+              onClick={listaEtapas.alternar}
+              aria-expanded={listaEtapas.abierto}
+              className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-left font-head text-base font-bold leading-[19px] text-ink"
+            >
+              <span className="line-clamp-2">{columns[indiceEtapa].label}</span>
+              <ChevronDown size={18} className="shrink-0 text-ink-faint" />
             </button>
             {esPila && (
-              <button
-                onClick={() => setSoloSinAtender((v) => !v)}
-                aria-pressed={soloSinAtender}
-                title="Clientes sin vendedor asignado, o de Alex a los que nadie les ha escrito"
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition md:py-1.5 ${
-                  soloSinAtender
-                    ? 'border-state-danger/40 bg-state-danger/15 text-ink'
-                    : 'border-white/10 text-ink-muted hover:bg-white/5 hover:text-ink'
-                }`}
-              >
-                <UserX size={14} className={sinAtenderTotal > 0 ? 'text-state-danger' : ''} />
-                Sin atender
-                <span className={`m-chip ${sinAtenderTotal > 0 ? 'bg-state-danger/20 text-state-danger' : 'bg-white/5 text-ink-faint'}`}>
-                  {sinAtenderTotal}
-                </span>
-              </button>
+              <Ficha activa={soloSinAtender} tono="mal" className="!px-3" aria-label={`Sin atender: ${sinAtenderTotal}`} onClick={() => setSoloSinAtender((v) => !v)}>
+                <UserX size={16} className={sinAtenderTotal > 0 ? 'text-state-danger' : ''} /> <b className="tabular-nums">{sinAtenderTotal}</b>
+              </Ficha>
             )}
-            </div>
-            <div
-              className={`space-y-1.5 md:mt-2 md:block ${filtrosAbiertos ? 'mt-2 block' : 'hidden'}`}
-            >
-              <FilterRow
-                label="Vendedor:"
-                items={sellers}
-                value={sellerFilter}
-                onChange={setSellerFilter}
-                colorOf={(v) =>
-                  v === UNASSIGNED ? UNASSIGNED_COLOR : sellerColor(v, sellerColors)
-                }
-              />
-              <FilterRow
-                label="Promotor:"
-                items={promotores}
-                value={promotorFilter}
-                onChange={setPromotorFilter}
-                colorOf={(v) =>
-                  v === UNASSIGNED ? UNASSIGNED_COLOR : sellerColor(v, sellerColors)
-                }
-              />
-            </div>
+            {hayFiltros && (
+              <Ficha activa={filtrosActivos > 0 || filtrosAbiertos} className="!px-3" aria-label="Filtros" aria-expanded={filtrosAbiertos} onClick={() => setFiltrosAbiertos((v) => !v)}>
+                <SlidersHorizontal size={16} />{filtrosActivos > 0 && <b>{filtrosActivos}</b>}
+              </Ficha>
+            )}
+            {ayudaTablero}
           </div>
-        )}
-
-        {section === 'prospectos' && <LeyendaProspectos />}
-        {section === 'procesos' && <DinamoEnVivo />}
-
-        {/* Celular: pestañas de etapa con su contador. */}
-        <div
-          ref={tabsRef}
-          role="tablist"
-          aria-label="Etapas"
-          className="m-noscrollbar flex shrink-0 gap-1.5 overflow-x-auto px-3 pt-3 md:hidden"
-        >
-          {columns.map((col) => {
-            const on = col.id === etapaMovil;
-            const salta = AUTO_TRANSITIONS[`${section}:${col.id}`];
-            return (
-              <button
+          {filtrosAbiertos && (
+            <div className="space-y-2 pb-2.5">
+              {esPila && (
+                <GrupoFichas>
+                  <Ficha activa={soloSinAtender} tono="mal" onClick={() => setSoloSinAtender((v) => !v)}><UserX size={15} /> Solo sin atender ({sinAtenderTotal})</Ficha>
+                </GrupoFichas>
+              )}
+              {filtros}
+            </div>
+          )}
+          {listaEtapas.pintar(
+            columns.map((col) => (
+              <OpcionMenu
                 key={col.id}
-                role="tab"
-                aria-selected={on}
-                onClick={() => setEtapaMovil(col.id)}
-                className={`flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[13px] font-semibold transition ${
-                  on
-                    ? 'border-gold bg-gold text-navy-900'
-                    : 'border-white/[0.08] bg-navy-800 text-ink-muted'
-                }`}
+                tono={col.id === etapaMovil ? 'font-semibold text-gold' : 'text-ink'}
+                onClick={() => { setEtapaMovil(col.id); listaEtapas.cerrar(); }}
               >
-                {col.label}
-                {salta ? (
-                  <ArrowRight size={14} />
-                ) : (
-                  <span
-                    className={`rounded-full px-1.5 text-[11.5px] tabular-nums ${
-                      on ? 'bg-black/15' : 'bg-navy-700'
-                    }`}
-                  >
-                    {grouped[col.id].length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                <span className="min-w-0 flex-1">{col.label}</span>
+                <span className="tabular-nums text-ink-faint">{grouped[col.id].length || ''}</span>
+              </OpcionMenu>
+            )),
+          )}
         </div>
-        <p className="shrink-0 px-4 pt-2 text-xs text-ink-faint md:hidden">
-          Etapa {indiceEtapa + 1} de {columns.length} · desliza para cambiar
-        </p>
 
         <div
-          className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-3 py-2.5 sm:px-6 md:py-4"
+          className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-3 pb-0 pt-0.5 sm:px-5 md:pb-3 md:pt-2.5"
           onTouchStart={alTocar}
           onTouchEnd={alSoltar}
         >

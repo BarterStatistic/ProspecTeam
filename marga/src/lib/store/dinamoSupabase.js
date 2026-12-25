@@ -12,7 +12,7 @@
 const TABLA = 'dinamo_creditos';
 
 export function crearDinamo(sb) {
-  let creditos = new Map(); // folio → { ...data, desaparecido }
+  let creditos = new Map(); // folio → { ...data, desaparecido, desaparecioEn }
   let cache = null;
   const listeners = new Set();
 
@@ -22,7 +22,7 @@ export function crearDinamo(sb) {
     const l = lista();
     for (const cb of listeners) cb(l);
   };
-  const fila = (r) => ({ ...(r.data ?? {}), folio: r.folio, desaparecido: Boolean(r.desaparecio_en) });
+  const fila = (r) => ({ ...(r.data ?? {}), folio: r.folio, desaparecido: Boolean(r.desaparecio_en), desaparecioEn: r.desaparecio_en ?? null });
 
   async function recargar() {
     let data;

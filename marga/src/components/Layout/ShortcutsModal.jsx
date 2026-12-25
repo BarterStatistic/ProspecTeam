@@ -25,7 +25,7 @@ function Fila({ teclas, children }) {
 function Grupo({ titulo, children }) {
   return (
     <div className="mt-3 first:mt-0">
-      <p className="mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+      <p className="mb-0.5 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
         {titulo}
       </p>
       {children}

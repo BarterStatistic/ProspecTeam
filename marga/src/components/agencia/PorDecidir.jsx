@@ -56,10 +56,10 @@ function Grupo({ icon: Icon, titulo, items, children }) {
   if (!items.length) return null;
   return (
     <section className="mt-4 first:mt-0">
-      <h4 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+      <h4 className="mb-2 flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
         <Icon size={13} className="text-sky2" />
         {titulo}
-        <span className="rounded-full bg-navy-700 px-1.5 text-[10.5px] tabular-nums text-ink-muted">{items.length}</span>
+        <span className="rounded-full bg-navy-700 px-1.5 text-2xs tabular-nums text-ink-muted">{items.length}</span>
       </h4>
       <ul className="space-y-2">{children}</ul>
     </section>
@@ -72,7 +72,7 @@ function Tarjeta({ titulo, meta, children, acciones, imagen }) {
       <div className="flex gap-3">
         {imagen}
         <div className="min-w-0 flex-1">
-          {meta && <p className="text-[11.5px] text-ink-faint">{meta}</p>}
+          {meta && <p className="text-2xs text-ink-faint">{meta}</p>}
           <p className="break-words font-semibold leading-snug text-ink">{titulo}</p>
           {children}
         </div>
@@ -222,8 +222,8 @@ export default function PorDecidir({ modo, store }) {
   return (
     <Card className="p-4">
       <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h3 className="font-head text-[15.5px] font-bold text-ink">Por decidir hoy</h3>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${total ? 'bg-gold text-navy-900' : 'bg-navy-700 text-ink-muted'}`}>
+        <h3 className="font-head text-base font-bold text-ink">Por decidir hoy</h3>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${total ? 'bg-gold text-sobre' : 'bg-navy-700 text-ink-muted'}`}>
           {total}
         </span>
         <p className="text-xs text-ink-faint">Lo que no se decide hoy se descarta al cierre del día (11:55 pm).</p>
@@ -239,7 +239,7 @@ export default function PorDecidir({ modo, store }) {
       <p aria-live="polite" className="min-h-0">
         {aviso && (
           <span
-            className={`mb-3 block rounded-[10px] px-3 py-2 text-[12.5px] ${
+            className={`mb-3 block rounded-[10px] px-3 py-2 text-xs ${
               aviso.tono === 'error' ? 'bg-state-danger/15 text-state-danger' : aviso.tono === 'ok' ? 'bg-state-success/10 text-state-success' : 'bg-navy-700 text-ink-muted'
             }`}
           >
@@ -249,7 +249,7 @@ export default function PorDecidir({ modo, store }) {
       </p>
 
       {total === 0 && (
-        <p className="flex items-center gap-2 rounded-[10px] bg-navy-700 px-3 py-3 text-[13px] text-ink-muted">
+        <p className="flex items-center gap-2 rounded-[10px] bg-navy-700 px-3 py-3 text-xs text-ink-muted">
           <CheckCircle2 size={16} className="text-state-success" /> Nada pendiente. Lo nuevo llega aquí y a Telegram al mismo tiempo.
         </p>
       )}
@@ -262,7 +262,7 @@ export default function PorDecidir({ modo, store }) {
             titulo={a.titulo}
             acciones={[b('accion', a, 'aprobar', '✅ Aprobar', 'gold'), b('accion', a, 'rechazar', '❌ Rechazar')]}
           >
-            {a.detalle && <p className="mt-1 whitespace-pre-line text-[12.5px] text-ink-muted">{a.detalle}</p>}
+            {a.detalle && <p className="mt-1 whitespace-pre-line text-xs text-ink-muted">{a.detalle}</p>}
           </Tarjeta>
         ))}
       </Grupo>
@@ -281,9 +281,9 @@ export default function PorDecidir({ modo, store }) {
               p.estado === 'en_revision' && b('pieza', p, 'rechazar', '🔄 Rechazar'),
             ].filter(Boolean)}
           >
-            <p className="mt-1 line-clamp-3 text-[12.5px] text-ink-muted">{p.texto}</p>
+            <p className="mt-1 line-clamp-3 text-xs text-ink-muted">{p.texto}</p>
             {p.estado === 'programada' && (
-              <p className="mt-1 text-[12px] font-semibold text-sky2">Programada: {horaLegible(p.programada)}</p>
+              <p className="mt-1 text-2xs font-semibold text-sky2">Programada: {horaLegible(p.programada)}</p>
             )}
           </Tarjeta>
         ))}
@@ -297,8 +297,8 @@ export default function PorDecidir({ modo, store }) {
             titulo={i.titulo}
             acciones={[b('idea', i, 'autorizar', '✅ Autorizar', 'gold'), b('idea', i, 'descartar', '❌ Descartar')]}
           >
-            <p className="mt-1 line-clamp-3 text-[12.5px] text-ink-muted">{i.texto}</p>
-            {i.razon && <p className="mt-1 text-[12px] text-ink-faint">Por qué: {i.razon}</p>}
+            <p className="mt-1 line-clamp-3 text-xs text-ink-muted">{i.texto}</p>
+            {i.razon && <p className="mt-1 text-2xs text-ink-faint">Por qué: {i.razon}</p>}
           </Tarjeta>
         ))}
       </Grupo>
@@ -311,16 +311,16 @@ export default function PorDecidir({ modo, store }) {
             titulo={p.titulo}
             acciones={[b('propuesta', p, 'aprobar', '✅ Aprobar', 'gold'), b('propuesta', p, 'rechazar', '❌ Rechazar')]}
           >
-            {p.detalle && <p className="mt-1 text-[12.5px] text-ink-muted">{p.detalle}</p>}
+            {p.detalle && <p className="mt-1 text-xs text-ink-muted">{p.detalle}</p>}
             {p.cambio && (
-              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
+              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-2xs">
                 <span className="text-ink-faint">{p.cambio.que}:</span>
                 {p.cambio.antes && <span className="rounded bg-navy-700 px-1.5 py-0.5 text-ink-muted line-through decoration-ink-faint/60">{p.cambio.antes}</span>}
                 {p.cambio.antes && <span className="text-ink-faint">→</span>}
                 {p.cambio.despues && <span className="rounded bg-gold/15 px-1.5 py-0.5 font-semibold text-gold">{p.cambio.despues}</span>}
               </p>
             )}
-            {p.manual && <p className="mt-1 text-[12px] text-ink-faint">Sin acción automática: aprobarla no cambia nada en Meta.</p>}
+            {p.manual && <p className="mt-1 text-2xs text-ink-faint">Sin acción automática: aprobarla no cambia nada en Meta.</p>}
           </Tarjeta>
         ))}
       </Grupo>
@@ -333,7 +333,7 @@ export default function PorDecidir({ modo, store }) {
             titulo={c.nombre}
             acciones={[b('campana', c, 'crear', '✅ Crear', 'gold'), b('campana', c, 'no', '❌ No')]}
           >
-            <p className="mt-1 text-[12.5px] text-ink-muted">«{c.mensaje}»</p>
+            <p className="mt-1 text-xs text-ink-muted">«{c.mensaje}»</p>
           </Tarjeta>
         ))}
       </Grupo>
@@ -346,7 +346,7 @@ export default function PorDecidir({ modo, store }) {
             titulo={`@${c.id}`}
             acciones={[b('cuenta', c, 'agregar', '✅ Agregar', 'gold'), b('cuenta', c, 'no', '❌ No')]}
           >
-            {c.notas && <p className="mt-1 text-[12.5px] text-ink-muted">{c.notas}</p>}
+            {c.notas && <p className="mt-1 text-xs text-ink-muted">{c.notas}</p>}
           </Tarjeta>
         ))}
       </Grupo>
@@ -359,13 +359,13 @@ export default function PorDecidir({ modo, store }) {
             titulo={`«${c.texto}»`}
             acciones={[b('comentario', c, 'responder', '💬 Responder', 'sky'), b('comentario', c, 'ignorar', 'Ignorar')]}
           >
-            {c.respuesta && <p className="mt-1 text-[12px] text-ink-faint">Sugerida: {c.respuesta}</p>}
+            {c.respuesta && <p className="mt-1 text-2xs text-ink-faint">Sugerida: {c.respuesta}</p>}
           </Tarjeta>
         ))}
       </Grupo>
 
       {d.decididasHoy.length > 0 && (
-        <details className="mt-4 rounded-[10px] bg-navy-700/60 px-3 py-2 text-[12.5px]">
+        <details className="mt-4 rounded-[10px] bg-navy-700/60 px-3 py-2 text-xs">
           <summary className="cursor-pointer select-none text-ink-muted">Decidido hoy ({d.decididasHoy.length})</summary>
           <ul className="mt-2 space-y-1">
             {d.decididasHoy.slice(0, 20).map((x, k) => (
@@ -404,7 +404,7 @@ export default function PorDecidir({ modo, store }) {
           <div className="space-y-3 text-sm">
             <p className="font-semibold text-ink">{pidiendo.item.titulo || pidiendo.item.nombre || `@${pidiendo.item.id}`}</p>
             {pidiendo.tipo === 'propuesta' && (
-              <p className={`rounded-[10px] px-3 py-2 text-[12.5px] ${pidiendo.accion === 'aprobar' && pidiendo.item.ejecutaEnMeta ? 'bg-gold/15 text-gold' : 'bg-navy-700 text-ink-muted'}`}>
+              <p className={`rounded-[10px] px-3 py-2 text-xs ${pidiendo.accion === 'aprobar' && pidiendo.item.ejecutaEnMeta ? 'bg-gold/15 text-gold' : 'bg-navy-700 text-ink-muted'}`}>
                 {pidiendo.accion === 'aprobar'
                   ? pidiendo.item.ejecutaEnMeta
                     ? 'Al confirmar, este cambio SE APLICA en Meta de inmediato.'
@@ -414,12 +414,12 @@ export default function PorDecidir({ modo, store }) {
             )}
             {cfg.campo === 'motivo' && (
               <fieldset>
-                <legend className="mb-1.5 text-[12.5px] text-ink-muted">¿Por qué? (opcional, un toque)</legend>
+                <legend className="mb-1.5 text-xs text-ink-muted">¿Por qué? (opcional, un toque)</legend>
                 <div className="grid grid-cols-2 gap-1.5">
                   {MOTIVOS.map(([k, t]) => (
                     <label
                       key={k}
-                      className={`cursor-pointer rounded-lg border px-2.5 py-2 text-[12.5px] ${entrada === k ? 'border-gold text-ink' : 'border-white/10 text-ink-muted'}`}
+                      className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs ${entrada === k ? 'border-gold text-ink' : 'border-white/10 text-ink-muted'}`}
                     >
                       <input type="radio" name="motivo" value={k} checked={entrada === k} onChange={() => setEntrada(k)} className="sr-only" />
                       {t}
@@ -430,7 +430,7 @@ export default function PorDecidir({ modo, store }) {
             )}
             {cfg.campo === 'cuando' && (
               <label className="block">
-                <span className="mb-1 block text-[12.5px] text-ink-muted">Fecha y hora</span>
+                <span className="mb-1 block text-xs text-ink-muted">Fecha y hora</span>
                 <input
                   type="datetime-local"
                   value={entrada}
@@ -457,10 +457,10 @@ export default function PorDecidir({ modo, store }) {
               />
             )}
             {pidiendo.tipo === 'accion' && pidiendo.item.detalle && (
-              <p className="whitespace-pre-line text-[12.5px] text-ink-muted">{pidiendo.item.detalle}</p>
+              <p className="whitespace-pre-line text-xs text-ink-muted">{pidiendo.item.detalle}</p>
             )}
-            {cfg.nota && <p className="text-[12.5px] text-ink-faint">{cfg.nota}</p>}
-            <p className="text-[11.5px] text-ink-faint">
+            {cfg.nota && <p className="text-xs text-ink-faint">{cfg.nota}</p>}
+            <p className="text-2xs text-ink-faint">
               {pidiendo.tipo === 'pieza'
                 ? 'Mismo botón que en Telegram: si la pieza ya se decidió allá, aquí te lo digo.'
                 : 'El mensaje de Telegram se actualiza solo y dice “desde Marga”.'}
