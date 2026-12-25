@@ -8,7 +8,7 @@ import { formatMXN0, formatDate } from '../lib/format.js';
 import { cargarPublicidad, resumenPublicidad, hace, AUDITORIA } from '../lib/publicidad.js';
 import Card from '../components/ui/Card.jsx';
 import MiniBars from '../components/charts/MiniBars.jsx';
-import PorDecidir from '../components/agencia/PorDecidir.jsx';
+import EnlaceDecisiones from '../components/agencia/EnlaceDecisiones.jsx';
 import HBarChart from '../components/charts/HBarChart.jsx';
 import CostosAgencia from '../components/agencia/CostosAgencia.jsx';
 import { MargaMini } from '../components/bartersito/MargaOrbe.jsx';
@@ -34,8 +34,8 @@ function Kpi({ icon: Icon, label, value, hint, onClick }) {
         <Icon size={14} className="text-sky2" />
         {label}
       </p>
-      <p className="mt-1 font-head text-[28px] font-extrabold leading-tight tabular-nums text-ink">{value}</p>
-      {hint && <p className="text-[11px] text-ink-faint">{hint}</p>}
+      <p className="mt-1 font-head text-dato font-extrabold leading-tight tabular-nums text-ink">{value}</p>
+      {hint && <p className="text-2xs text-ink-faint">{hint}</p>}
     </Card>
   );
 }
@@ -44,7 +44,7 @@ function Panel({ title, hint, children, className = '' }) {
   return (
     <Card className={`p-4 ${className}`}>
       <div className="mb-3 flex flex-wrap items-baseline gap-x-2.5">
-        <h3 className="font-head text-[15.5px] font-bold text-ink">{title}</h3>
+        <h3 className="font-head text-base font-bold text-ink">{title}</h3>
         {hint && <p className="text-xs text-ink-faint">{hint}</p>}
       </div>
       {children}
@@ -54,7 +54,7 @@ function Panel({ title, hint, children, className = '' }) {
 
 function Nota({ icon: Icon = Info, tono = 'text-ink-faint', children }) {
   return (
-    <p className="mt-3 flex items-start gap-2 rounded-[10px] bg-navy-700 px-3 py-2 text-[12.5px] text-ink-muted">
+    <p className="mt-3 flex items-start gap-2 rounded-[10px] bg-navy-700 px-3 py-2 text-xs text-ink-muted">
       <Icon size={15} className={`mt-px shrink-0 ${tono}`} />
       <span>{children}</span>
     </p>
@@ -65,20 +65,20 @@ function Nota({ icon: Icon = Info, tono = 'text-ink-faint', children }) {
 function Auditoria() {
   return (
     <Panel title="Auditoría del ecosistema Dinamo" hint={`${AUDITORIA.fecha} · Marga, Alex 3.2 y la agencia`}>
-      <blockquote className="mb-3 max-w-[62ch] font-head text-[17px] font-bold leading-snug text-ink">
+      <blockquote className="mb-3 max-w-[62ch] font-head text-lg font-bold leading-snug text-ink">
         {AUDITORIA.hallazgo}
       </blockquote>
       <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
         {AUDITORIA.datos.map((d) => (
           <div key={d.texto} className="rounded-[10px] bg-navy-700 px-3 py-2.5">
-            <p className="font-head text-[22px] font-extrabold tabular-nums text-ink">{d.valor}</p>
+            <p className="font-head text-dato font-extrabold tabular-nums text-ink">{d.valor}</p>
             <p className="text-xs text-ink-muted">{d.texto}</p>
           </div>
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
-          <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+          <p className="mb-1.5 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
             De anuncio a venta · {AUDITORIA.periodo}
           </p>
           <HBarChart rows={AUDITORIA.embudo.map((f) => ({ ...f, color: '#56C6FA' }))} />
@@ -88,21 +88,21 @@ function Auditoria() {
           </Nota>
         </div>
         <div>
-          <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+          <p className="mb-1.5 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
             Plan, en el orden recomendado
           </p>
           <ol className="space-y-1.5">
             {AUDITORIA.plan.map((p) => (
               <li
                 key={p.fase}
-                className={`border-l-[3px] py-0.5 pl-2.5 text-[12.5px] text-ink-muted ${
+                className={`border-l-[3px] py-0.5 pl-2.5 text-xs text-ink-muted ${
                   p.enCurso ? 'border-gold' : 'border-white/10'
                 }`}
               >
                 <span className="font-semibold text-ink">
                   {p.fase} · {p.titulo}
                 </span>
-                {p.enCurso && <span className="ml-2 text-[11px] font-semibold text-gold">En curso</span>}
+                {p.enCurso && <span className="ml-2 text-2xs font-semibold text-gold">En curso</span>}
                 <span className="block">{p.detalle}</span>
               </li>
             ))}
@@ -172,7 +172,7 @@ export default function PublicidadView() {
             </p>
           </div>
         </Card>
-        <PorDecidir modo={storeMode} store={store} />
+        <EnlaceDecisiones de="agencia" />
         <Auditoria />
         {fab}
       </div>
@@ -189,7 +189,7 @@ export default function PublicidadView() {
   return (
     <div className="space-y-3.5 pb-24 md:pb-4">
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-faint">
-        <span className="rounded-lg bg-gold px-3 py-1.5 font-semibold text-navy-900">Últimos {dias} días</span>
+        <span className="rounded-lg bg-gold px-3 py-1.5 font-semibold text-sobre">Últimos {dias} días</span>
         {d.esDemo && (
           <span className="rounded-md border border-dashed border-white/15 px-2 py-0.5">
             Datos de ejemplo (modo demo)
@@ -200,7 +200,7 @@ export default function PublicidadView() {
         </span>
       </div>
 
-      <PorDecidir modo={storeMode} store={store} />
+      <EnlaceDecisiones de="agencia" />
       <CostosAgencia open={costosAbierto} onClose={() => setCostosAbierto(false)} />
 
       <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-4">
@@ -244,14 +244,14 @@ export default function PublicidadView() {
           ['Leads del periodo', d.leads],
         ].map(([k, v]) => (
           <div key={k} className="px-3.5 py-2.5 md:border-l md:border-white/[0.08] md:first:border-l-0">
-            <p className="text-[11.5px] text-ink-faint">{k}</p>
-            <p className="font-head text-[17px] font-bold tabular-nums text-ink">{v}</p>
+            <p className="text-2xs text-ink-faint">{k}</p>
+            <p className="font-head text-lg font-bold tabular-nums text-ink">{v}</p>
           </div>
         ))}
       </Card>
 
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[1.15fr_1fr]">
-        <Panel title="Gasto por día" hint="Cuenta propia de anuncios. Toca una barra para ver el dato.">
+        <Panel title="Gasto por día" hint="Cuenta propia de anuncios. Pasa el dedo o el cursor para ver cada día.">
           <MiniBars
             label="Anuncios"
             color="#FFD11A"
@@ -261,7 +261,7 @@ export default function PublicidadView() {
             alto={96}
             points={d.gastoPorDia.map((g) => ({ label: formatDate(g.fecha), value: g.monto }))}
           />
-          <p className="mb-1.5 mt-4 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+          <p className="mb-1.5 mt-4 text-2xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
             Costo de IA por agente
           </p>
           {d.costosUsd.length === 0 ? (
@@ -269,7 +269,7 @@ export default function PublicidadView() {
           ) : (
             <ul className="space-y-1.5">
               {d.costosUsd.map((c) => (
-                <li key={c.label} className="flex items-center gap-3 text-[12.5px]">
+                <li key={c.label} className="flex items-center gap-3 text-xs">
                   <span className="w-32 shrink-0 truncate text-ink-muted">{c.label}</span>
                   <span className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-navy-700">
                     <span className="block h-full min-w-[3px] rounded bg-sky2" style={{ width: `${(c.usd / maxCosto) * 100}%` }} />
@@ -293,12 +293,12 @@ export default function PublicidadView() {
               {d.enVivo.map((e, i) => (
                 <li
                   key={i}
-                  className="grid grid-cols-[76px_1fr] gap-2.5 border-b border-white/[0.08] py-2 text-[13px] last:border-0 last:pb-0"
+                  className="grid grid-cols-[76px_1fr] gap-2.5 border-b border-white/[0.08] py-2 text-xs last:border-0 last:pb-0"
                 >
                   <time className="pt-px text-xs text-ink-faint">{hace(e.cuando)}</time>
                   <div className="min-w-0">
                     <p className={`font-semibold ${TIPO_EVENTO[e.tipo] ?? 'text-ink'}`}>{e.titulo}</p>
-                    <p className="break-words text-[12.5px] text-ink-muted">{e.detalle}</p>
+                    <p className="break-words text-xs text-ink-muted">{e.detalle}</p>
                   </div>
                 </li>
               ))}
@@ -308,21 +308,21 @@ export default function PublicidadView() {
       </div>
 
       <Panel title="Por anuncio" hint="Leads que trajo cada uno y, cuando se conoce, cuánto costó">
-        <div className="grid grid-cols-[1fr_52px_64px_64px] items-center gap-x-2.5 text-[13px] tabular-nums md:grid-cols-[1.4fr_1fr_60px_76px_60px_84px_84px]">
-          <span className="pb-2 text-[11.5px] font-semibold text-ink-faint">Anuncio</span>
+        <div className="grid grid-cols-[1fr_52px_64px_64px] items-center gap-x-2.5 text-xs tabular-nums md:grid-cols-[1.4fr_1fr_60px_76px_60px_84px_84px]">
+          <span className="pb-2 text-2xs font-semibold text-ink-faint">Anuncio</span>
           <span className="hidden md:block" />
-          <span className="pb-2 text-right text-[11.5px] font-semibold text-ink-faint">Leads</span>
-          <span className="hidden pb-2 text-right text-[11.5px] font-semibold text-ink-faint md:block">Calientes</span>
-          <span className="hidden pb-2 text-right text-[11.5px] font-semibold text-ink-faint md:block">Ventas</span>
-          <span className="pb-2 text-right text-[11.5px] font-semibold text-ink-faint">Gasto</span>
-          <span className="pb-2 text-right text-[11.5px] font-semibold text-ink-faint">Por lead</span>
+          <span className="pb-2 text-right text-2xs font-semibold text-ink-faint">Leads</span>
+          <span className="hidden pb-2 text-right text-2xs font-semibold text-ink-faint md:block">Calientes</span>
+          <span className="hidden pb-2 text-right text-2xs font-semibold text-ink-faint md:block">Ventas</span>
+          <span className="pb-2 text-right text-2xs font-semibold text-ink-faint">Gasto</span>
+          <span className="pb-2 text-right text-2xs font-semibold text-ink-faint">Por lead</span>
           {d.anuncios.map((a, i) => (
             <div key={i} className="contents">
               <span className="min-w-0 border-t border-white/[0.08] py-2.5">
                 <b className="block truncate font-semibold text-ink" title={a.nombre}>
                   {a.nombre}
                 </b>
-                {a.externo && <span className="text-[11px] text-ink-faint">Cuenta interna de Dinamo</span>}
+                {a.externo && <span className="text-2xs text-ink-faint">Cuenta interna de Dinamo</span>}
               </span>
               <span className="hidden border-t border-white/[0.08] py-2.5 md:block">
                 <span className="block h-2 rounded bg-navy-700">
@@ -356,7 +356,7 @@ export default function PublicidadView() {
         ) : (
           <div className="flex flex-wrap gap-2">
             {d.agentes.map((a) => (
-              <span key={a.nombre} className="flex items-center gap-2 rounded-[10px] bg-navy-700 px-3 py-2 text-[12.5px]">
+              <span key={a.nombre} className="flex items-center gap-2 rounded-[10px] bg-navy-700 px-3 py-2 text-xs">
                 <b className="text-ink">{a.nombre}</b>
                 <span className="text-ink-faint">{hace(a.ultima)}</span>
               </span>

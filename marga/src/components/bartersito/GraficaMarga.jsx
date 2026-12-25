@@ -39,7 +39,7 @@ function Globo({ globo }) {
   if (!globo) return null;
   return (
     <div
-      className="pointer-events-none absolute z-10 min-w-[120px] -translate-x-1/2 -translate-y-full rounded-lg border border-white/10 bg-navy-900/95 px-2.5 py-1.5 text-[11.5px] shadow-xl"
+      className="pointer-events-none absolute z-10 min-w-[120px] -translate-x-1/2 -translate-y-full rounded-lg border border-white/10 bg-navy-900/95 px-2.5 py-1.5 text-2xs shadow-xl"
       style={{ left: globo.x, top: globo.y - 6 }}
     >
       {globo.titulo && <p className="mb-0.5 font-semibold text-ink">{globo.titulo}</p>}
@@ -63,8 +63,8 @@ function EjeY({ esc, alto, izq, der, arr, unidad }) {
     const y = arr + (1 - esc.y(m)) * alto;
     return (
       <g key={m}>
-        <line x1={izq} x2={der} y1={y} y2={y} stroke="rgba(255,255,255,0.07)" strokeDasharray={m === 0 ? undefined : '3 4'} />
-        <text x={izq - 6} y={y + 3.5} textAnchor="end" className="fill-ink-faint text-[10px]">{formatear(m, unidad, { corto: true })}</text>
+        <line x1={izq} x2={der} y1={y} y2={y} stroke="rgb(var(--capa) / 0.07)" strokeDasharray={m === 0 ? undefined : '3 4'} />
+        <text x={izq - 6} y={y + 3.5} textAnchor="end" className="fill-ink-faint text-2xs">{formatear(m, unidad, { corto: true })}</text>
       </g>
     );
   });
@@ -75,7 +75,7 @@ function EtiquetasX({ categorias, xDe, y, ancho }) {
   const max = Math.max(4, Math.floor((ancho / categorias.length) * cada / 6.2));
   return categorias.map((c, i) =>
     i % cada === 0 ? (
-      <text key={`${c}-${i}`} x={xDe(i)} y={y} textAnchor="middle" className="fill-ink-faint text-[10px]">{recorta(c, max)}</text>
+      <text key={`${c}-${i}`} x={xDe(i)} y={y} textAnchor="middle" className="fill-ink-faint text-2xs">{recorta(c, max)}</text>
     ) : null,
   );
 }
@@ -143,7 +143,7 @@ function Barras({ g, ancho, alto, ocultas, valores, setGlobo, apiladas = false, 
                     style={retraso(c, n)}
                   />
                   {mostrarValores && !apiladas && (
-                    <text x={x + anchoBarra / 2} y={v >= 0 ? top - 4 : top + alt + 11} textAnchor="middle" className="mg-aparece fill-ink text-[10px] font-semibold" style={retraso(c, n)}>
+                    <text x={x + anchoBarra / 2} y={v >= 0 ? top - 4 : top + alt + 11} textAnchor="middle" className="mg-aparece fill-ink text-2xs font-semibold" style={retraso(c, n)}>
                       {formatear(v, g.unidad, { corto: true })}
                     </text>
                   )}
@@ -151,7 +151,7 @@ function Barras({ g, ancho, alto, ocultas, valores, setGlobo, apiladas = false, 
               );
             })}
             {mostrarValores && apiladas && (
-              <text x={xDe(c)} y={yDe(totales[c]) - 4} textAnchor="middle" className="mg-aparece fill-ink text-[10px] font-semibold" style={retraso(c, n)}>
+              <text x={xDe(c)} y={yDe(totales[c]) - 4} textAnchor="middle" className="mg-aparece fill-ink text-2xs font-semibold" style={retraso(c, n)}>
                 {formatear(totales[c], g.unidad, { corto: true })}
               </text>
             )}
@@ -167,7 +167,7 @@ function Barras({ g, ancho, alto, ocultas, valores, setGlobo, apiladas = false, 
           </g>
         );
       })}
-      <line x1={izq} x2={der} y1={ceroY} y2={ceroY} stroke="rgba(255,255,255,0.25)" />
+      <line x1={izq} x2={der} y1={ceroY} y2={ceroY} stroke="rgb(var(--capa) / 0.25)" />
       <EtiquetasX categorias={g.categorias} xDe={xDe} y={alto - 8} ancho={der - izq} />
     </svg>
   );
@@ -187,15 +187,15 @@ function BarrasH({ g, ancho, ocultas, valores, setGlobo }) {
     <svg width={ancho} height={alto} role="img" aria-label={g.titulo || 'Gráfica de barras horizontales'}>
       {esc.marcas.map((m) => (
         <g key={m}>
-          <line x1={xDe(m)} x2={xDe(m)} y1={4} y2={alto - 18} stroke="rgba(255,255,255,0.07)" strokeDasharray="3 4" />
-          <text x={xDe(m)} y={alto - 5} textAnchor="middle" className="fill-ink-faint text-[10px]">{formatear(m, g.unidad, { corto: true })}</text>
+          <line x1={xDe(m)} x2={xDe(m)} y1={4} y2={alto - 18} stroke="rgb(var(--capa) / 0.07)" strokeDasharray="3 4" />
+          <text x={xDe(m)} y={alto - 5} textAnchor="middle" className="fill-ink-faint text-2xs">{formatear(m, g.unidad, { corto: true })}</text>
         </g>
       ))}
       {g.categorias.map((cat, c) => {
         const y = 4 + c * fila;
         return (
           <g key={`${cat}-${c}`}>
-            <text x={izq - 8} y={y + fila / 2 + 3} textAnchor="end" className="fill-ink-muted text-[11px]">{recorta(cat, Math.floor(izq / 6.4))}</text>
+            <text x={izq - 8} y={y + fila / 2 + 3} textAnchor="end" className="fill-ink-muted text-2xs">{recorta(cat, Math.floor(izq / 6.4))}</text>
             {series.map((s, k) => {
               const v = s.valores[c];
               const alt = series.length > 1 ? 12 : 16;
@@ -205,7 +205,7 @@ function BarrasH({ g, ancho, ocultas, valores, setGlobo }) {
                 <g key={s.nombre}>
                   <rect x={x0} y={yy} width={Math.max(1, Math.abs(xDe(v) - cero))} height={alt} rx={4} fill={COLORES[s.i % COLORES.length]} className="mg-crece-x" style={retraso(c, g.categorias.length)} />
                   {valores && (
-                    <text x={Math.max(cero, xDe(v)) + 5} y={yy + alt / 2 + 3.5} className="mg-aparece fill-ink text-[10.5px] font-semibold" style={retraso(c, g.categorias.length)}>
+                    <text x={Math.max(cero, xDe(v)) + 5} y={yy + alt / 2 + 3.5} className="mg-aparece fill-ink text-2xs font-semibold" style={retraso(c, g.categorias.length)}>
                       {formatear(v, g.unidad, { corto: true })}
                     </text>
                   )}
@@ -271,14 +271,14 @@ function Lineas({ g, ancho, alto, ocultas, valores, setGlobo, area = false }) {
               <circle key={c} cx={xDe(c)} cy={yDe(v)} r={marca === c ? 5 : 3} fill="#070E1D" stroke={color} strokeWidth={2} className="mg-aparece" style={retraso(c, n)} />
             ))}
             {mostrarValores && series.length === 1 && s.valores.map((v, c) => (
-              <text key={`v${c}`} x={xDe(c)} y={yDe(ys[c]) - 9} textAnchor="middle" className="mg-aparece fill-ink text-[10px] font-semibold" style={retraso(c, n)}>
+              <text key={`v${c}`} x={xDe(c)} y={yDe(ys[c]) - 9} textAnchor="middle" className="mg-aparece fill-ink text-2xs font-semibold" style={retraso(c, n)}>
                 {formatear(v, g.unidad, { corto: true })}
               </text>
             ))}
           </g>
         );
       })}
-      {marca != null && <line x1={xDe(marca)} x2={xDe(marca)} y1={arr} y2={arr + h} stroke="rgba(255,255,255,0.25)" strokeDasharray="3 3" />}
+      {marca != null && <line x1={xDe(marca)} x2={xDe(marca)} y1={arr} y2={arr + h} stroke="rgb(var(--capa) / 0.25)" strokeDasharray="3 3" />}
       {g.categorias.map((cat, c) => {
         const paso = n <= 1 ? der - izq : (der - izq) / (n - 1);
         return (
@@ -319,10 +319,10 @@ function Dispersion({ g, ancho, alto, setGlobo }) {
     <svg width={ancho} height={alto} role="img" aria-label={g.titulo || 'Diagrama de dispersión'}>
       <EjeY esc={ey} alto={h} izq={izq} der={der} arr={arr} />
       {ex.marcas.map((m) => (
-        <text key={m} x={xDe(m)} y={arr + h + 14} textAnchor="middle" className="fill-ink-faint text-[10px]">{formatear(m, '', { corto: true })}</text>
+        <text key={m} x={xDe(m)} y={arr + h + 14} textAnchor="middle" className="fill-ink-faint text-2xs">{formatear(m, '', { corto: true })}</text>
       ))}
-      <text x={(izq + der) / 2} y={alto - 6} textAnchor="middle" className="fill-ink-muted text-[10.5px]">{g.ejes[0]}</text>
-      <text x={12} y={arr + h / 2} textAnchor="middle" transform={`rotate(-90 12 ${arr + h / 2})`} className="fill-ink-muted text-[10.5px]">{g.ejes[1]}</text>
+      <text x={(izq + der) / 2} y={alto - 6} textAnchor="middle" className="fill-ink-muted text-2xs">{g.ejes[0]}</text>
+      <text x={12} y={arr + h / 2} textAnchor="middle" transform={`rotate(-90 12 ${arr + h / 2})`} className="fill-ink-muted text-2xs">{g.ejes[1]}</text>
       {g.puntos.map((p, i) => (
         <circle
           key={i}
@@ -424,16 +424,16 @@ function Pastel({ g, ancho, alto, anillo = false, setGlobo }) {
         </g>
         {anillo && (
           <g className="mg-aparece">
-            <text x={cx} y={cy + 2} textAnchor="middle" className="fill-ink text-[20px] font-semibold">
+            <text x={cx} y={cy + 2} textAnchor="middle" className="fill-ink text-xl font-semibold">
               {activa != null ? `${(partes[activa].fraccion * 100).toFixed(0)} %` : formatear(total, g.unidad, { corto: true })}
             </text>
-            <text x={cx} y={cy + 18} textAnchor="middle" className="fill-ink-faint text-[10.5px]">
+            <text x={cx} y={cy + 18} textAnchor="middle" className="fill-ink-faint text-2xs">
               {activa != null ? recorta(partes[activa].label, 18) : 'Total'}
             </text>
           </g>
         )}
       </svg>
-      <ul className="min-w-0 flex-1 space-y-1 text-[12px]">
+      <ul className="min-w-0 flex-1 space-y-1 text-2xs">
         {partes.map((p, i) => (
           <li key={p.label} className={`flex items-center gap-2 rounded px-1 ${activa === i ? 'bg-white/[0.06]' : ''}`} onPointerEnter={() => setActiva(i)} onPointerLeave={() => setActiva(null)}>
             <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COLORES[i % COLORES.length] }} />
@@ -460,10 +460,10 @@ function Embudo({ g, ancho }) {
         return (
           <div key={`${cat}-${i}`} className="relative flex items-center justify-center" style={{ height: fila }}>
             <div className="mg-crece-centro absolute inset-y-0 rounded-md" style={{ width: `${pct}%`, background: COLORES[i % COLORES.length], opacity: 0.9, ...retraso(i, g.categorias.length) }} />
-            <span className="relative z-[1] truncate px-2 text-[12.5px] font-semibold text-white" style={{ textShadow: '0 1px 3px rgba(7,14,29,0.95), 0 0 8px rgba(7,14,29,0.7)' }}>
+            <span className="relative z-[1] truncate px-2 text-xs font-semibold text-navy-900" style={{ textShadow: '0 1px 3px rgba(7,14,29,0.95), 0 0 8px rgba(7,14,29,0.7)' }}>
               {cat} · {formatear(v[i], g.unidad, { corto: true })}
             </span>
-            {conv != null && <span className="absolute right-0 z-[1] text-[10.5px] text-ink-muted">{conv.toFixed(0)}%</span>}
+            {conv != null && <span className="absolute right-0 z-[1] text-2xs text-ink-muted">{conv.toFixed(0)}%</span>}
           </div>
         );
       })}
@@ -478,8 +478,8 @@ function Progreso({ g, forma, ancho }) {
   const color = frac >= 1 ? '#4ADE80' : frac >= 0.6 ? COLORES[0] : frac >= 0.3 ? '#FFD11A' : '#F87171';
   const etiqueta = (
     <>
-      <span className="text-[26px] font-semibold tabular-nums text-ink">{pct.toLocaleString('es-MX', { maximumFractionDigits: 0 })} %</span>
-      <span className="text-[12px] text-ink-muted">{formatear(g.valor, g.unidad)} de {formatear(g.meta, g.unidad)}</span>
+      <span className="text-dato font-semibold tabular-nums text-ink">{pct.toLocaleString('es-MX', { maximumFractionDigits: 0 })} %</span>
+      <span className="text-2xs text-ink-muted">{formatear(g.valor, g.unidad)} de {formatear(g.meta, g.unidad)}</span>
     </>
   );
   if (forma === 'barra_progreso') {
@@ -580,7 +580,7 @@ function Tendencia({ g }) {
   if (t == null || !Number.isFinite(t)) return null;
   const sube = t >= 0;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${sube ? 'bg-state-success/15 text-state-success' : 'bg-state-danger/15 text-state-danger'}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold ${sube ? 'bg-state-success/15 text-state-success' : 'bg-state-danger/15 text-state-danger'}`}>
       {sube ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
       {sube ? '+' : ''}{t.toFixed(0)} %
     </span>
@@ -597,7 +597,7 @@ function Leyenda({ g, ocultas, alternar }) {
           type="button"
           onClick={() => alternar(i)}
           aria-pressed={!ocultas.has(i)}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition ${ocultas.has(i) ? 'border-white/[0.06] text-ink-faint line-through' : 'border-white/10 text-ink-muted hover:text-ink'}`}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs transition ${ocultas.has(i) ? 'border-white/[0.06] text-ink-faint line-through' : 'border-white/10 text-ink-muted hover:text-ink'}`}
         >
           <span className="h-2 w-2 rounded-full" style={{ background: ocultas.has(i) ? '#334155' : COLORES[i % COLORES.length] }} />
           {s.nombre}
@@ -640,7 +640,7 @@ function TablaDatos({ g }) {
   const [cab, ...cuerpo] = filasDatos(g);
   return (
     <div className="max-h-[60vh] overflow-auto rounded-lg border border-white/[0.08]">
-      <table className="w-full border-collapse text-[12.5px]">
+      <table className="w-full border-collapse text-xs">
         <thead className="sticky top-0 bg-navy-900">
           <tr>{cab.map((c, i) => <th key={i} className={`px-2.5 py-1.5 font-semibold text-ink-muted ${i ? 'text-right' : 'text-left'}`}>{c}</th>)}</tr>
         </thead>
@@ -701,7 +701,7 @@ export function VentanaGrafica({ grafica, onClose }) {
   }
   const csv = () => saveBlob(new Blob([graficaACsv(g)], { type: 'text/csv;charset=utf-8' }), `${nombreArchivo(g)}.csv`);
 
-  const boton = 'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] transition';
+  const boton = 'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-2xs transition';
   // En un portal: el panel de Marga se desliza con transform y atraparía a un `fixed` dentro.
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={g.titulo || 'Gráfica'} className="fixed inset-0 z-[70] flex items-stretch justify-center bg-black/75 sm:items-center sm:p-6" onClick={onClose}>
@@ -709,8 +709,8 @@ export function VentanaGrafica({ grafica, onClose }) {
         <header className="flex items-start gap-3 border-b border-white/[0.08] px-4 py-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
           <BarChart3 size={18} className="mt-0.5 shrink-0 text-sky2" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold text-ink">{g.titulo || 'Gráfica'}</p>
-            {g.subtitulo && <p className="truncate text-[12px] text-ink-muted">{g.subtitulo}</p>}
+            <p className="truncate text-base font-semibold text-ink">{g.titulo || 'Gráfica'}</p>
+            {g.subtitulo && <p className="truncate text-2xs text-ink-muted">{g.subtitulo}</p>}
           </div>
           <Tendencia g={g} />
           <button onClick={onClose} aria-label="Cerrar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-navy-700 text-ink hover:bg-navy-600">
@@ -762,7 +762,7 @@ export function VentanaGrafica({ grafica, onClose }) {
               <Lienzo g={g} forma={forma} alto={Math.min(460, Math.max(280, (globalThis.innerHeight ?? 700) * 0.5))} ocultas={ocultas} valores={valores} />
             </div>
           )}
-          {g.nota && <p className="mt-3 text-[12.5px] text-ink-muted">{g.nota}</p>}
+          {g.nota && <p className="mt-3 text-xs text-ink-muted">{g.nota}</p>}
         </div>
       </div>
     </div>,
@@ -783,14 +783,14 @@ export default function GraficaMarga({ grafica }) {
     <figure className="mt-2 min-w-[240px] rounded-xl border border-white/[0.08] bg-navy-900/50 px-3 pb-2 pt-2.5">
       <div className="mb-1 flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          {g.titulo && <p className="truncate text-[12.5px] font-semibold text-ink">{g.titulo}</p>}
-          {g.subtitulo && <p className="truncate text-[11px] text-ink-muted">{g.subtitulo}</p>}
+          {g.titulo && <p className="truncate text-xs font-semibold text-ink">{g.titulo}</p>}
+          {g.subtitulo && <p className="truncate text-2xs text-ink-muted">{g.subtitulo}</p>}
         </div>
         <Tendencia g={g} />
         <button
           type="button"
           onClick={() => setAbierta(true)}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-sky2-light hover:bg-white/[0.05]"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-2xs text-sky2-light hover:bg-white/[0.05]"
           title="Abrir en grande: cambiar de gráfica, ver datos, descargar"
         >
           <Maximize2 size={12} /> Abrir
@@ -798,7 +798,7 @@ export default function GraficaMarga({ grafica }) {
       </div>
       {conSeries(g.forma) && <Leyenda g={g} ocultas={ocultas} alternar={alternar} />}
       <Lienzo g={g} forma={g.forma} alto={210} ocultas={ocultas} valores={false} />
-      {g.nota && <figcaption className="mt-1 text-[11.5px] text-ink-muted">{g.nota}</figcaption>}
+      {g.nota && <figcaption className="mt-1 text-2xs text-ink-muted">{g.nota}</figcaption>}
       {abierta && <VentanaGrafica grafica={g} onClose={() => setAbierta(false)} />}
     </figure>
   );

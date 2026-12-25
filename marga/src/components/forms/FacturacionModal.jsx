@@ -470,7 +470,7 @@ export default function FacturacionModal({ cliente, onClose }) {
                 </>
               )}
               {preview.avisoFin && (
-                <dd className="col-span-2 text-[11px] text-state-warning">
+                <dd className="col-span-2 text-2xs text-state-warning">
                   Financiamiento no calculado ({preview.avisoFin}). No afecta la comisión.
                 </dd>
               )}

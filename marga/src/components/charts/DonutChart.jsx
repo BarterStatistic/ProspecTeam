@@ -37,7 +37,7 @@ export default function DonutChart({ slices, centerLabel, centerValue }) {
         aria-label="Reparto por vendedor"
       >
         {total === 0 && (
-          <circle cx={C} cy={C} r={R - THICK / 2} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={THICK} />
+          <circle cx={C} cy={C} r={R - THICK / 2} fill="none" stroke="rgb(var(--capa) / 0.07)" strokeWidth={THICK} />
         )}
         {data.length === 1 ? (
           <circle

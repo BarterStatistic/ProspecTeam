@@ -20,8 +20,8 @@ function EstadoPill({ estado }) {
   const info = infoEstado(estado);
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-      style={{ backgroundColor: `${info.color}26`, color: info.color }}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-semibold"
+      style={{ backgroundColor: `${info.color}26`, color: `color-mix(in oklab, ${info.color} 45%, rgb(var(--ink)))` }}
     >
       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: info.color }} />
       {info.label}
@@ -42,14 +42,14 @@ function EstadoSelector({ estado, onChange, disabled }) {
             aria-checked={on}
             disabled={disabled}
             onClick={() => !on && onChange(e.id)}
-            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-60 ${
+            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-semibold transition tactil:min-h-[44px] disabled:opacity-60 ${
               on ? '' : 'bg-white/5 text-ink-faint hover:bg-white/10 hover:text-ink'
             }`}
-            style={on ? { backgroundColor: `${e.color}26`, color: e.color } : undefined}
+            style={on ? { backgroundColor: `${e.color}26`, color: `color-mix(in oklab, ${e.color} 45%, rgb(var(--ink)))` } : undefined}
           >
             <span
               className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: on ? e.color : 'rgba(255,255,255,0.25)' }}
+              style={{ backgroundColor: on ? e.color : 'rgb(var(--capa) / 0.25)' }}
             />
             {e.label}
           </button>
@@ -113,10 +113,10 @@ export default function DisponibilidadView() {
                   key={c.id}
                   onClick={() => setFiltro(c.id)}
                   aria-pressed={on}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition tactil:min-h-[44px] ${
                     on && !c.color ? 'bg-gold/20 text-gold' : ''
                   } ${on ? '' : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'}`}
-                  style={on && c.color ? { backgroundColor: `${c.color}26`, color: c.color } : undefined}
+                  style={on && c.color ? { backgroundColor: `${c.color}26`, color: `color-mix(in oklab, ${c.color} 45%, rgb(var(--ink)))` } : undefined}
                 >
                   {c.color && (
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
@@ -143,12 +143,12 @@ export default function DisponibilidadView() {
             />
           </div>
 
-          <p className="mt-2 text-[11px] text-ink-faint">
+          <p className="mt-2 text-2xs text-ink-faint">
             {editable
               ? 'Toca un estado para cambiarlo; el equipo lo ve al instante.'
               : 'Solo el administrador cambia la disponibilidad.'}
           </p>
-          {error && <p className="mt-1 text-[11px] text-state-danger">{error}</p>}
+          {error && <p className="mt-1 text-2xs text-state-danger">{error}</p>}
         </Card>
 
         {visibles.length === 0 ? (
@@ -168,7 +168,7 @@ export default function DisponibilidadView() {
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-ink">{m.nombre}</p>
-                      <p className="text-[11px] text-ink-faint">
+                      <p className="text-2xs text-ink-faint">
                         {formatMXN0(m.precio)}
                         {registro?.updatedAt &&
                           ` · actualizado ${formatDateTime(registro.updatedAt)}${

@@ -1,3 +1,4 @@
+import { confirmar } from '../components/ui/Dialogo.jsx';
 import { useMemo, useState } from 'react';
 import { UserPlus, Pencil, Trash2, ShieldCheck, UserRound, UserCog } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -14,7 +15,7 @@ import Input from '../components/ui/Input.jsx';
 const ROLE_TEXT_CLASSES = {
   admin: 'text-gold',
   vendedor: 'text-sky2-light',
-  promotor: 'text-purple-300',
+  promotor: 'text-morado',
 };
 
 // Display order of the list: admins first, then promotores, then vendedores.
@@ -43,7 +44,7 @@ function ColorPicker({ value, onChange }) {
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] text-ink-faint">
+      <p className="mt-2 text-2xs text-ink-faint">
         Tiñe las tarjetas que registra este usuario, el filtro por vendedor y las gráficas del
         Panel ADMIN. En un promotor, tiñe además los procesos a su cargo.
       </p>
@@ -130,7 +131,7 @@ function UserFormModal({ open, initial, onClose, onSave }) {
             <option value={ROLES.ADMIN}>{ROLE_LABELS.admin}</option>
           </select>
           {role === ROLES.PROMOTOR && (
-            <p className="mt-1 text-[11px] text-ink-faint">
+            <p className="mt-1 text-2xs text-ink-faint">
               Solo verá la pestaña Procesos y la agenda de Citas. Podrá dar seguimiento a
               cualquier proceso, pero no eliminar clientes.
             </p>
@@ -147,7 +148,7 @@ function UserFormModal({ open, initial, onClose, onSave }) {
             onChange={(e) => setTelegramChatId(e.target.value)}
             placeholder="Ej. 2002931003"
           />
-          <p className="mt-1 text-[11px] text-ink-faint">
+          <p className="mt-1 text-2xs text-ink-faint">
             Le llegan por el bot de Alex los clientes que pasan a Envío de docs / Cita agendada y
             las citas. Antes, la persona debe escribirle /start al bot. Vacío = sin Telegram.
           </p>
@@ -206,7 +207,7 @@ export default function UsuariosView() {
   async function handleDelete(target) {
     const blocked = guardDelete(target);
     if (blocked) return setError(blocked);
-    if (!confirm(`¿Eliminar al usuario ${target.username}?`)) return;
+    if (!(await confirmar(`¿Eliminar al usuario ${target.username}?`, { titulo: 'Eliminar usuario', accion: 'Eliminar', peligro: true }))) return;
     setError('');
     await deleteUser(target.id);
   }
@@ -271,12 +272,12 @@ export default function UsuariosView() {
                   {u.username}
                   {u.id === user.id && <span className="ml-2 text-xs text-ink-faint">(tú)</span>}
                 </p>
-                <p className="flex items-center gap-1.5 text-xs text-ink-faint">
+                <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-faint">
                   <span className={ROLE_TEXT_CLASSES[u.role] ?? 'text-sky2-light'}>
                     {ROLE_LABELS[u.role] ?? u.role}
                   </span>
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                  {u.createdAt ? `· desde ${formatDateTime(u.createdAt)}` : ''}
+                  {u.createdAt ? <span>desde {formatDateTime(u.createdAt)}</span> : ''}
                 </p>
               </div>
 

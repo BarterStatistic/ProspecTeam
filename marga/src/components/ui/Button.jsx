@@ -1,16 +1,16 @@
 const VARIANTS = {
-  gold: 'bg-gold text-navy-900 hover:bg-gold-light font-semibold shadow-card',
+  gold: 'bg-gold text-sobre hover:bg-gold-light font-semibold shadow-card',
   sky: 'bg-sky2 text-navy-900 hover:bg-sky2-light font-semibold',
   outline: 'border border-white/15 text-ink hover:bg-white/5',
   ghost: 'text-ink-muted hover:text-ink hover:bg-white/5',
-  danger: 'bg-state-danger/90 text-white hover:bg-state-danger font-medium',
+  danger: 'bg-state-danger/90 text-navy-900 hover:bg-state-danger font-medium',
 };
 
 const SIZES = {
-  sm: 'px-2.5 py-1.5 text-xs',
-  md: 'px-4 py-2 text-sm',
-  lg: 'px-5 py-2.5 text-base',
-  icon: 'p-2',
+  sm: 'px-2.5 py-1.5 text-xs tactil:min-h-[44px] tactil:px-3.5',
+  md: 'px-4 py-2 text-sm tactil:min-h-[44px]',
+  lg: 'px-5 py-2.5 text-base tactil:min-h-[48px]',
+  icon: 'p-2 tactil:h-11 tactil:w-11',
 };
 
 export default function Button({

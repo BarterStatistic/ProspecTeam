@@ -7,6 +7,8 @@ import { ROLE_LABELS, userColor } from '../../lib/constants.js';
 import Modal from '../ui/Modal.jsx';
 import Button from '../ui/Button.jsx';
 import Avatar from '../ui/Avatar.jsx';
+import { Ficha, GrupoFichas } from '../ui/Filtros.jsx';
+import { leerTema, ponerTema } from '../../lib/tema.js';
 
 /**
  * Own-profile sheet, opened from the session block in the sidebar. Any role can
@@ -19,6 +21,7 @@ export default function ProfileModal({ open, onClose }) {
   const fileRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [tema, setTema] = useState(leerTema);
 
   // myProfile is the live record; fall back to the session while the users
   // mirror is still loading, so the modal always has a name to show.
@@ -92,10 +95,21 @@ export default function ProfileModal({ open, onClose }) {
 
         {error && <p className="text-center text-sm text-state-danger">{error}</p>}
 
-        <p className="mt-1 text-center text-[11px] text-ink-faint">
+        <p className="mt-1 text-center text-2xs text-ink-faint">
           Tu foto aparece junto a los clientes que registras. El nombre y el rol solo los
           cambia un administrador.
         </p>
+
+        <div className="mt-2 flex w-full flex-col items-center gap-1.5 border-t border-white/[0.08] pt-4">
+          <GrupoFichas etiqueta="Colores">
+            {[['oscuro', 'Oscuro'], ['claro', 'Claro']].map(([id, label]) => (
+              <Ficha key={id} activa={tema === id} onClick={() => { ponerTema(id); setTema(id); }}>
+                {label}
+              </Ficha>
+            ))}
+          </GrupoFichas>
+          <p className="text-2xs text-ink-faint">Se guarda solo en este dispositivo.</p>
+        </div>
       </div>
     </Modal>
   );

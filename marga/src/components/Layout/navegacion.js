@@ -23,13 +23,13 @@ export const DESTINOS = [
   { id: 'procesos', label: 'Procesos', icon: Route, grupo: 'clientes', tecla: '2' },
   { id: 'citas', label: 'Citas', icon: CalendarDays, grupo: 'clientes', tecla: '3' },
   { id: 'ventas', label: 'Ventas', icon: CheckCircle2, grupo: 'clientes', tecla: '4' },
-  { id: 'cancelados', label: 'Cancelados', icon: XCircle, grupo: 'clientes' },
-  { id: 'admin', label: 'Panel ADMIN', icon: BarChart3, grupo: 'negocio', tecla: 'A' },
+  { id: 'cancelados', label: 'Cancelados', corto: 'Cancelados', icon: XCircle, grupo: 'clientes' },
+  { id: 'admin', label: 'Panel ADMIN', corto: 'Panel', icon: BarChart3, grupo: 'negocio', tecla: 'A' },
   { id: 'comisiones', label: 'Comisiones', icon: Wallet, grupo: 'negocio' },
-  { id: 'usuarios', label: 'Gestor de usuarios', icon: UserRound, grupo: 'negocio' },
-  { id: 'cotizador', label: 'Cotizador PT', icon: Calculator, grupo: 'herramientas', tecla: 'C' },
-  { id: 'buro', label: 'Buró Automático', icon: ScanLine, grupo: 'herramientas' },
-  { id: 'disponibilidad', label: 'Disponibilidad de motos', icon: Bike, grupo: 'herramientas', tecla: 'D' },
+  { id: 'usuarios', label: 'Gestor de usuarios', corto: 'Usuarios', icon: UserRound, grupo: 'negocio' },
+  { id: 'cotizador', label: 'Cotizador PT', corto: 'Cotizador', icon: Calculator, grupo: 'herramientas', tecla: 'C' },
+  { id: 'buro', label: 'Buró Automático', corto: 'Buró', icon: ScanLine, grupo: 'herramientas' },
+  { id: 'disponibilidad', label: 'Disponibilidad de motos', corto: 'Motos', icon: Bike, grupo: 'herramientas', tecla: 'D' },
 ];
 
 export const GRUPOS = [

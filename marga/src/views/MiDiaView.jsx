@@ -16,7 +16,16 @@ import MiDiaAdmin from './MiDiaAdmin.jsx';
 // Cuántas filas se muestran por lista antes de "Ver todos".
 const TOPE = 8;
 
-function Seccion({ icon: Icon, titulo, ayuda, total, tono, children }) {
+function Seccion({ icon: Icon, titulo, ayuda, total, tono, vacio, children }) {
+  // Sin pendientes, un renglón basta.
+  if (total === 0 && vacio)
+    return (
+      <Card className="flex items-center gap-2.5 px-4 py-3">
+        <Icon size={18} className="shrink-0 text-ink-faint" />
+        <h3 className="shrink-0 text-sm font-semibold text-ink-muted">{titulo}</h3>
+        <span className="min-w-0 flex-1 truncate text-right text-xs text-ink-faint">{vacio}</span>
+      </Card>
+    );
   return (
     <Card className="p-4">
       <div className="mb-3 flex items-center gap-2">
@@ -70,9 +79,9 @@ function FilaCliente({ client, mostrarVendedor, sellerColors }) {
         >
           {fullName(client) || 'Sin nombre'}
         </button>
-        <span className="text-[11px] text-ink-faint">{stageLabel(client.section, client.stage)}</span>
+        <span className="text-2xs text-ink-faint">{stageLabel(client.section, client.stage)}</span>
         {mostrarVendedor && client.createdBy && (
-          <span className="text-[11px] font-medium" style={{ color }}>
+          <span className="text-2xs font-medium" style={{ color }}>
             {client.createdBy.split(' ')[0]}
           </span>
         )}
@@ -83,7 +92,7 @@ function FilaCliente({ client, mostrarVendedor, sellerColors }) {
         </p>
       )}
       {motivo && (
-        <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-snug text-ink-muted">
+        <p className="mt-1 flex items-start gap-1.5 text-2xs leading-snug text-ink-muted">
           <Bot size={11} className="mt-0.5 shrink-0 text-sky2" />
           <span className="line-clamp-2">{motivo}</span>
         </p>
@@ -108,11 +117,11 @@ function FilaCita({ cita, porCerrar }) {
     <li className="rounded-xl border border-white/10 bg-navy-700/60 p-3">
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-sm font-semibold text-ink">{cita.clientName || 'Sin nombre'}</span>
-        <span className="text-[11px] text-ink-faint">
+        <span className="text-2xs text-ink-faint">
           {cita.hasTime ? formatDateTime(cita.fechaCita) : formatDateShort(cita.fechaCita)}
         </span>
         {confirmacion !== 'pendiente' && (
-          <span className="text-[11px] font-medium text-sky2-light">{CONFIRMACION[confirmacion].label}</span>
+          <span className="text-2xs font-medium text-sky2-light">{CONFIRMACION[confirmacion].label}</span>
         )}
       </div>
       {cita.motorcycle && (
@@ -122,12 +131,12 @@ function FilaCita({ cita, porCerrar }) {
       )}
       {puedeConfirmar && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-ink-faint">¿Confirmó el cliente?</span>
+          <span className="text-2xs text-ink-faint">¿Confirmó el cliente?</span>
           {['confirmada', 'no_confirmada'].map((v) => (
             <button
               key={v}
               onClick={() => cerrar(patchConfirmacion(v))}
-              className={`rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+              className={`min-h-[32px] rounded-lg px-2.5 text-2xs font-medium transition tactil:min-h-[44px] ${
                 confirmacion === v
                   ? 'bg-gold/20 text-gold'
                   : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
@@ -140,22 +149,22 @@ function FilaCita({ cita, porCerrar }) {
       )}
       {puedeCerrar && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-ink-faint">¿Llegó el cliente?</span>
+          <span className="text-2xs text-ink-faint">¿Llegó el cliente?</span>
           <button
             onClick={() => cerrar(patchAsistencia('asistio', '', Date.now()))}
-            className="inline-flex items-center gap-1 rounded-lg bg-state-success/15 px-2 py-1 text-[11px] font-medium text-state-success transition hover:bg-state-success/25"
+            className="inline-flex items-center gap-1 min-h-[32px] rounded-lg bg-state-success/15 px-2.5 text-2xs tactil:min-h-[44px] font-medium text-state-success transition hover:bg-state-success/25"
           >
             <Check size={12} /> Sí llegó
           </button>
           <button
             onClick={() => cerrar(patchAsistencia('no_asistio', '', Date.now()))}
-            className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-1 text-[11px] font-medium text-ink-muted transition hover:bg-white/10 hover:text-ink"
+            className="inline-flex items-center gap-1 min-h-[32px] rounded-lg bg-white/5 px-2.5 text-2xs tactil:min-h-[44px] font-medium text-ink-muted transition hover:bg-white/10 hover:text-ink"
           >
             <X size={12} /> No llegó
           </button>
         </div>
       )}
-      {error && <p className="mt-1 text-[11px] text-state-danger">{error}</p>}
+      {error && <p className="mt-1 text-2xs text-state-danger">{error}</p>}
     </li>
   );
 }
@@ -198,8 +207,9 @@ export function EquipoDelDia({ embebido = false }) {
           titulo="Requieren acción"
           ayuda="Alex pidió que alguien del equipo los atienda."
           total={cola.urgentes.length}
+          vacio="Nadie espera una respuesta urgente."
         >
-          <Lista items={cola.urgentes} render={fila} vacio="Nadie espera una respuesta urgente." />
+          <Lista items={cola.urgentes} render={fila} />
         </Seccion>
 
         <Seccion
@@ -208,18 +218,20 @@ export function EquipoDelDia({ embebido = false }) {
           titulo="Calientes sin tocar 24 h o más"
           ayuda="Listos para comprar y nadie les ha escrito en más de un día. Cada guardia te avisa por notificación."
           total={cola.rezagados.length}
+          vacio="No tienes calientes olvidados."
         >
-          <Lista items={cola.rezagados} render={fila} vacio="No tienes calientes olvidados." />
+          <Lista items={cola.rezagados} render={fila} />
         </Seccion>
 
         <Seccion
           icon={Flame}
-          tono="text-orange-400"
+          tono="text-calor"
           titulo="Calientes por contactar"
           ayuda="Llegaron hace menos de 24 h y todavía sin un mensaje tuyo."
           total={cola.calientes.length}
+          vacio="Ya contactaste a todos los calientes."
         >
-          <Lista items={cola.calientes} render={fila} vacio="Ya contactaste a todos los calientes." />
+          <Lista items={cola.calientes} render={fila} />
         </Seccion>
 
         <Seccion
@@ -228,12 +240,13 @@ export function EquipoDelDia({ embebido = false }) {
           titulo="Dar seguimiento"
           ayuda="Los contactaste hace 2 días o más, o no contestaron."
           total={cola.seguimiento.length}
+          vacio="No hay seguimientos pendientes."
         >
-          <Lista items={cola.seguimiento} render={fila} vacio="No hay seguimientos pendientes." />
+          <Lista items={cola.seguimiento} render={fila} />
         </Seccion>
 
         <div className="space-y-4">
-          <Seccion icon={CalendarDays} tono="text-gold" titulo="Citas de hoy" total={cola.citasHoy.length}>
+          <Seccion icon={CalendarDays} tono="text-gold" titulo="Citas de hoy" total={cola.citasHoy.length} vacio="No hay citas para hoy.">
             <Lista
               items={cola.citasHoy}
               render={(c) => <FilaCita key={c.id} cita={c} />}

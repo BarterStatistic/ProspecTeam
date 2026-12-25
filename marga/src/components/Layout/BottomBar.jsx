@@ -11,7 +11,7 @@ import { useBadges } from './useBadges.js';
 import { MargaMini } from '../bartersito/MargaOrbe.jsx';
 
 const TAB =
-  'relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold transition';
+  'relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-2xs font-semibold transition';
 
 /**
  * Navegación del celular: lo de todos los días fijo abajo, al alcance del
@@ -52,7 +52,7 @@ export default function BottomBar({
               <d.icon size={22} className={on ? 'text-gold' : ''} />
               {d.label}
               {destacado[d.id] && (
-                <span className="absolute left-1/2 top-0.5 ml-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-[10px] font-bold text-navy-900">
+                <span className="absolute left-1/2 top-0.5 ml-1.5 min-w-[16px] rounded-full bg-gold px-1 text-center text-2xs font-bold text-sobre">
                   {badges[d.id]}
                 </span>
               )}
@@ -72,7 +72,7 @@ export default function BottomBar({
       {moreOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-40 flex items-end bg-navy-900/70 md:hidden"
+            className="fixed inset-0 z-40 flex items-end bg-[#070E1D]/70 md:hidden"
             onMouseDown={(e) => e.target === e.currentTarget && onToggleMore()}
           >
             <div
@@ -95,7 +95,7 @@ export default function BottomBar({
                   fallback="icon"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-head text-[17px] font-extrabold text-ink">
+                  <span className="block truncate font-head text-lg font-extrabold text-ink">
                     {user?.username}
                   </span>
                   <span className="block text-xs text-ink-faint">
@@ -116,7 +116,7 @@ export default function BottomBar({
                     <d.icon size={22} className={active === d.id ? 'text-gold' : 'text-ink'} />
                     <span className="leading-tight">{d.label}</span>
                     {badges[d.id] > 0 && (
-                      <span className="absolute right-2 top-2 text-[10.5px] font-semibold tabular-nums text-ink-faint">
+                      <span className="absolute right-2 top-2 text-2xs font-semibold tabular-nums text-ink-faint">
                         {badges[d.id]}
                       </span>
                     )}

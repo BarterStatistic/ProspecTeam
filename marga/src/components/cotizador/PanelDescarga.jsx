@@ -153,7 +153,7 @@ export default function PanelDescarga({ open, onClose, esquema, pagos, onDescarg
                       <span
                         className={`grid h-[17px] w-[17px] flex-none place-items-center border ${
                           modo === 'single' ? 'rounded-full' : 'rounded-[5px]'
-                        } ${on ? 'border-gold bg-gold text-navy-900' : 'border-white/20'}`}
+                        } ${on ? 'border-gold bg-gold text-sobre' : 'border-white/20'}`}
                       >
                         {on && <Check size={10} strokeWidth={3.4} />}
                       </span>
@@ -177,7 +177,7 @@ export default function PanelDescarga({ open, onClose, esquema, pagos, onDescarg
             type="button"
             onClick={descargar}
             disabled={!n || generando}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 font-head text-[15px] font-bold text-navy-900 transition hover:bg-gold-light disabled:bg-navy-700 disabled:text-ink-faint"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 font-head text-base font-bold text-sobre transition hover:bg-gold-light disabled:bg-navy-700 disabled:text-ink-faint"
           >
             <Download size={15} strokeWidth={2.2} />
             {generando ? 'Generando…' : 'Descargar JPG'}

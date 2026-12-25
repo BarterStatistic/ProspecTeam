@@ -1,3 +1,4 @@
+import { confirmar } from '../ui/Dialogo.jsx';
 import { useMemo, useState } from 'react';
 import { CalendarPlus, Pencil, Trash2, AlertTriangle, Flame, X } from 'lucide-react';
 import { useData } from '../../context/DataContext.jsx';
@@ -166,9 +167,10 @@ export default function MesesVentaCard() {
 
   async function eliminar(p) {
     if (
-      !window.confirm(
+      !(await confirmar(
         `¿Eliminar el mes de venta ${etiquetaMes(p.clave)}? Sus días volverán a la regla "el mes arranca el día ${configComisiones.diaInicioMes ?? 1}".`,
-      )
+        { titulo: 'Eliminar mes de venta', accion: 'Eliminar', peligro: true },
+      ))
     ) {
       return;
     }
@@ -185,12 +187,12 @@ export default function MesesVentaCard() {
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-ink">Meses de venta</h3>
-          <p className="text-[11px] text-ink-faint">
+          <p className="text-2xs text-ink-faint">
             La racha de cada vendedor dura del inicio al fin del mes de venta: las ventas
             facturadas en ese rango suman a la misma racha.
           </p>
         </div>
-        <span className="flex items-center gap-1.5 rounded-full bg-gold/10 px-3 py-1 text-[11px] font-medium text-gold">
+        <span className="flex items-center gap-1.5 rounded-full bg-gold/10 px-3 py-1 text-2xs font-medium text-gold">
           <Flame size={12} />
           Hoy: {etiquetaMes(claveHoy)}
           {enCurso
@@ -219,14 +221,14 @@ export default function MesesVentaCard() {
       </form>
 
       {error && (
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-state-danger">
+        <p className="mt-2 flex items-center gap-1.5 text-2xs text-state-danger">
           <AlertTriangle size={12} /> {error}
         </p>
       )}
-      {mensaje && !error && <p className="mt-2 text-[11px] text-state-success">{mensaje}</p>}
+      {mensaje && !error && <p className="mt-2 text-2xs text-state-success">{mensaje}</p>}
 
       {periodos.length === 0 ? (
-        <p className="py-4 text-center text-[11px] text-ink-faint">
+        <p className="py-4 text-center text-2xs text-ink-faint">
           Aún no hay meses de venta registrados: el mes arranca el día{' '}
           {configComisiones.diaInicioMes ?? 1} de cada mes (Reglas de comisiones).
         </p>
@@ -277,7 +279,7 @@ export default function MesesVentaCard() {
       {huecos.map((h) => (
         <p
           key={h.desde}
-          className="mt-2 flex items-center gap-1.5 text-[11px] text-state-warning"
+          className="mt-2 flex items-center gap-1.5 text-2xs text-state-warning"
         >
           <AlertTriangle size={12} />
           Del {formatDate(h.desde)} al {formatDate(h.hasta)} no hay mes de venta registrado: esas

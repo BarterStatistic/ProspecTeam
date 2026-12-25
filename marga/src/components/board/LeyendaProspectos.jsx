@@ -1,17 +1,9 @@
 import { useState } from 'react';
-import { ChevronDown, Info } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
+import Modal from '../ui/Modal.jsx';
+import { Ficha } from '../ui/Filtros.jsx';
 import { ALEX_AVATAR } from '../../lib/alex.js';
 import { INDICADOR, TONO_CHIP } from './ClientCard.jsx';
-
-const CLAVE = 'marga_leyenda_prospectos';
-
-function leerAbierta() {
-  try {
-    return localStorage.getItem(CLAVE) === 'abierta';
-  } catch {
-    return false;
-  }
-}
 
 function Icono({ tono, etiqueta }) {
   const { Icon, clase } = INDICADOR[tono];
@@ -29,47 +21,17 @@ function Chip({ tono, children }) {
 
 /**
  * Simbología del tablero de Prospectos: qué significa cada foto, ícono y chip
- * de las tarjetas que sube Alex. Se puede ocultar; se recuerda por navegador.
+ * de las tarjetas que sube Alex. Se abre con «?» y no ocupa un renglón fijo.
  */
 export default function LeyendaProspectos() {
-  const [abierta, setAbierta] = useState(leerAbierta);
-
-  function alternar() {
-    const siguiente = !abierta;
-    setAbierta(siguiente);
-    try {
-      localStorage.setItem(CLAVE, siguiente ? 'abierta' : 'cerrada');
-    } catch {
-      /* sin almacenamiento: solo se recuerda mientras la página esté abierta */
-    }
-  }
-
+  const [abierta, setAbierta] = useState(false);
   return (
-    <div className="px-4 pt-3 sm:px-6">
-      <div className="rounded-xl border border-white/10 bg-navy-800/60">
-        <button
-          type="button"
-          onClick={alternar}
-          aria-expanded={abierta}
-          className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-ink-muted transition hover:text-ink"
-        >
-          <Info size={14} className="text-sky2" />
-          Simbología
-          {!abierta && (
-            <span className="ml-2 hidden min-w-0 items-center gap-3 overflow-hidden whitespace-nowrap font-normal md:flex">
-              <Icono tono="caliente" etiqueta="Caliente" />
-              <Icono tono="tibio" etiqueta="Tibio" />
-              <Icono tono="frio" etiqueta="Frío" />
-              <Icono tono="activado" etiqueta="Chat activado" />
-              <Icono tono="desactivado" etiqueta="Chat desactivado" />
-              <span>· Foto del perro = lead de Alex</span>
-            </span>
-          )}
-          <ChevronDown size={14} className={`ml-auto transition ${abierta ? 'rotate-180' : ''}`} />
-        </button>
-
-        {abierta && (
-          <dl className="grid gap-x-6 gap-y-2 border-t border-white/10 px-3 py-2.5 text-[11px] leading-snug text-ink-muted sm:grid-cols-2 xl:grid-cols-3">
+    <>
+      <Ficha onClick={() => setAbierta(true)} aria-label="Simbología" title="Qué significa cada ícono y etiqueta">
+        <HelpCircle size={16} className="text-sky2" /> <span className="hidden lg:inline">Simbología</span>
+      </Ficha>
+      <Modal open={abierta} onClose={() => setAbierta(false)} title="Simbología de Prospectos" size="lg">
+          <dl className="grid gap-x-6 gap-y-4 text-xs leading-snug text-ink-muted sm:grid-cols-2">
             <div className="flex items-center gap-2">
               <img src={ALEX_AVATAR} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
               <span>
@@ -110,7 +72,7 @@ export default function LeyendaProspectos() {
                 <Chip tono="alerta">Requiere acción</Chip>
               </div>
               <p>
-                «Catálogo enviado» solo sale en la columna Preguntas; en amarillo, las alertas para
+                «Catálogo enviado» solo sale en la columna Preguntas; en naranja, las alertas para
                 el vendedor.
               </p>
             </div>
@@ -136,7 +98,7 @@ export default function LeyendaProspectos() {
               </p>
             </div>
 
-            <div className="space-y-1 sm:col-span-2 xl:col-span-3">
+            <div className="space-y-1 sm:col-span-2">
               <b className="text-ink">Caducidad</b>
               <p>
                 Las tarjetas de Alex que nadie mueve ni edita en 7 días se eliminan solas. Mover o
@@ -144,8 +106,7 @@ export default function LeyendaProspectos() {
               </p>
             </div>
           </dl>
-        )}
-      </div>
-    </div>
+      </Modal>
+    </>
   );
 }

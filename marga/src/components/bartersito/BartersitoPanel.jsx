@@ -256,7 +256,7 @@ export default function BartersitoPanel({ open, onClose }) {
         <MargaMini size={30} activo={esperando} className="mr-1" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-ink">{voz ? 'Marga · por voz' : amplio ? 'Marga · conversación' : 'Marga'}</p>
-          <p className="truncate text-[11.5px] text-ink-faint">
+          <p className="truncate text-2xs text-ink-faint">
             {voz
               ? 'Habla con naturalidad: te escucha sola'
               : esperando
@@ -316,8 +316,8 @@ export default function BartersitoPanel({ open, onClose }) {
             m.de === 'yo' ? (
               <div
                 key={i}
-                className={`max-w-[88%] self-end rounded-[14px] rounded-br-[4px] px-3 py-2 text-[13.5px] ${
-                  m.nota ? 'bg-navy-700 text-ink-muted' : 'bg-gold text-navy-900'
+                className={`max-w-[88%] self-end rounded-[14px] rounded-br-[4px] px-3 py-2 text-xs ${
+                  m.nota ? 'bg-navy-700 text-ink-muted' : 'bg-gold text-sobre'
                 }`}
               >
                 {m.texto}
@@ -325,14 +325,14 @@ export default function BartersitoPanel({ open, onClose }) {
             ) : (
               <div
                 key={i}
-                className={`min-w-0 self-start rounded-[14px] rounded-bl-[4px] bg-navy-700 px-3 py-2 text-[13.5px] ${
+                className={`min-w-0 self-start rounded-[14px] rounded-bl-[4px] bg-navy-700 px-3 py-2 text-xs ${
                   m.error ? 'text-state-danger' : 'text-ink'
                 } ${m.bloques?.some((b) => b.tipo !== 'sugerencias') ? 'w-full max-w-full' : 'max-w-[90%]'}`}
               >
                 <Texto texto={m.texto} />
                 {m.grafica && <Grafica filas={m.grafica} />}
                 <Bloques bloques={m.bloques} onAmpliar={setImagen} onDecidida={alDecidir} />
-                {amplio && m.en && <p className="mt-1 text-right text-[10.5px] text-ink-faint">{hora(m.en)}</p>}
+                {amplio && m.en && <p className="mt-1 text-right text-2xs text-ink-faint">{hora(m.en)}</p>}
               </div>
             ),
           )}
@@ -398,7 +398,7 @@ export default function BartersitoPanel({ open, onClose }) {
             type="submit"
             aria-label="Enviar"
             disabled={esperando}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-[11px] bg-gold text-navy-900 transition disabled:opacity-50"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-[11px] bg-gold text-sobre transition disabled:opacity-50"
           >
             <Send size={17} />
           </button>

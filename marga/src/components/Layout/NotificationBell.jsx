@@ -56,7 +56,7 @@ function AvisosPush() {
         )}
         <p className="min-w-0 flex-1 text-xs text-ink">
           Avisos en este teléfono
-          <span className="block text-[10px] text-ink-faint">
+          <span className="block text-2xs text-ink-faint">
             {estado === 'activo'
               ? 'Activos: llegan aunque Marga esté cerrada'
               : 'Citas, documentos y movimientos de crédito'}
@@ -67,7 +67,7 @@ function AvisosPush() {
             type="button"
             onClick={alternar}
             disabled={ocupado}
-            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+            className={`shrink-0 min-h-[32px] tactil:min-h-[44px] rounded-full px-3 py-1 text-2xs font-semibold transition disabled:opacity-50 ${
               estado === 'activo'
                 ? 'bg-white/5 text-ink-muted hover:bg-white/10'
                 : 'bg-gold/20 text-gold hover:bg-gold/30'
@@ -77,8 +77,8 @@ function AvisosPush() {
           </button>
         )}
       </div>
-      {!puede && <p className="mt-1 text-[10px] text-ink-faint">{TEXTO_ESTADO[estado]}</p>}
-      {error && <p className="mt-1 text-[10px] text-state-danger">{error}</p>}
+      {!puede && <p className="mt-1 text-2xs text-ink-faint">{TEXTO_ESTADO[estado]}</p>}
+      {error && <p className="mt-1 text-2xs text-state-danger">{error}</p>}
     </div>
   );
 }
@@ -129,11 +129,11 @@ export default function NotificationBell() {
       <button
         onClick={toggle}
         aria-label={`Notificaciones${noLeidas ? ` (${noLeidas} sin leer)` : ''}`}
-        className="relative rounded-lg p-2 text-ink-muted transition hover:bg-white/5 hover:text-ink"
+        className="relative grid h-10 w-10 place-items-center rounded-lg text-ink-muted tactil:h-11 tactil:w-11 transition hover:bg-white/5 hover:text-ink"
       >
         <Bell size={18} />
         {noLeidas > 0 && (
-          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-navy-900">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-2xs font-bold text-sobre">
             {noLeidas > 9 ? '9+' : noLeidas}
           </span>
         )}
@@ -156,7 +156,7 @@ export default function NotificationBell() {
                   }`}
                 >
                   <p className="min-w-0 flex-1 text-xs text-ink-muted">{n.mensaje}</p>
-                  <span className="shrink-0 pt-0.5 text-[10px] text-ink-faint">
+                  <span className="shrink-0 pt-0.5 text-2xs text-ink-faint">
                     {cuando(n.createdAt)}
                   </span>
                 </div>

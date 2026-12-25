@@ -23,15 +23,15 @@ const VISTAS = [
 
 const chip = (activo) =>
   `rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-    activo ? 'bg-gold text-navy-900' : 'bg-navy-700 text-ink-muted hover:text-ink'
+    activo ? 'bg-gold text-sobre' : 'bg-navy-700 text-ink-muted hover:text-ink'
   }`;
 
 function Total({ k, v, hint }) {
   return (
     <div className="rounded-[10px] bg-navy-700 px-3 py-2.5">
-      <p className="text-[11.5px] text-ink-faint">{k}</p>
-      <p className="font-head text-[20px] font-extrabold tabular-nums text-ink">{v}</p>
-      {hint && <p className="text-[11px] text-ink-faint">{hint}</p>}
+      <p className="text-2xs text-ink-faint">{k}</p>
+      <p className="font-head text-xl font-extrabold tabular-nums text-ink">{v}</p>
+      {hint && <p className="text-2xs text-ink-faint">{hint}</p>}
     </div>
   );
 }
@@ -41,8 +41,8 @@ function TablaGrupos({ filas, total, columnaPaso }) {
   if (!filas.length) return <p className="py-6 text-center text-xs text-ink-faint">Sin costos en estas fechas.</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[520px] text-[12.5px]">
-        <thead className="text-left text-[11px] uppercase tracking-[0.06em] text-ink-faint">
+      <table className="w-full min-w-[520px] text-xs">
+        <thead className="text-left text-2xs uppercase tracking-[0.06em] text-ink-faint">
           <tr>
             <th className="py-1.5 pr-2 font-semibold">{columnaPaso}</th>
             <th className="px-2 text-right font-semibold">Costo</th>
@@ -76,7 +76,7 @@ function TablaDias({ dias }) {
   return (
     <ul className="space-y-1">
       {[...dias].reverse().map((d) => (
-        <li key={d.fecha} className="flex items-center gap-3 text-[12.5px]">
+        <li key={d.fecha} className="flex items-center gap-3 text-xs">
           <span className="w-28 shrink-0 text-ink-muted">{formatDate(d.fecha)}</span>
           <span className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-navy-700">
             <span className="block h-full rounded bg-sky2" style={{ width: `${(d.usd / max) * 100}%`, minWidth: d.usd > 0 ? 3 : 0 }} />
@@ -93,8 +93,8 @@ function TablaLlamadas({ filas, total }) {
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-[12.5px]">
-          <thead className="text-left text-[11px] uppercase tracking-[0.06em] text-ink-faint">
+        <table className="w-full min-w-[640px] text-xs">
+          <thead className="text-left text-2xs uppercase tracking-[0.06em] text-ink-faint">
             <tr>
               <th className="py-1.5 pr-2 font-semibold">Cuándo</th>
               <th className="px-2 font-semibold">Agente · paso</th>
@@ -121,7 +121,7 @@ function TablaLlamadas({ filas, total }) {
         </table>
       </div>
       {total > filas.length && (
-        <p className="mt-2 text-[11.5px] text-ink-faint">
+        <p className="mt-2 text-2xs text-ink-faint">
           Se muestran las {filas.length} llamadas más recientes de {total}. Los totales de arriba sí incluyen todas.
         </p>
       )}
@@ -219,7 +219,7 @@ export default function CostosAgencia({ open, onClose }) {
           {vista === 'dia' && <TablaDias dias={d.porDia} />}
           {vista === 'detalle' && <TablaLlamadas filas={d.detalle} total={d.llamadas} />}
 
-          <p className="mt-3 text-[11.5px] text-ink-faint">
+          <p className="mt-3 text-2xs text-ink-faint">
             En dólares, según el precio por modelo guardado en la agencia. Lo que no tiene precio conocido (p. ej. la voz
             de Speko) aparece con “—” y no suma al total.
             {d.esDemo && ' Datos de ejemplo (modo demo).'}

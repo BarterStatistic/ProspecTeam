@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Pencil, Trash2, Phone, Bike, CheckCircle2, CalendarRange, X } from 'lucide-react';
+import { ChevronDown, Pencil, Trash2, Phone, Bike, CheckCircle2 } from 'lucide-react';
+import { CamposFechas, FichaFechas, useAbierto } from '../ui/Filtros.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useUI } from '../../context/UIContext.jsx';
@@ -18,7 +19,7 @@ import Avatar from '../ui/Avatar.jsx';
 function Field({ label, children }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wide text-ink-faint">{label}</p>
+      <p className="text-2xs uppercase tracking-wide text-ink-faint">{label}</p>
       <p className="text-sm text-ink">{children || '—'}</p>
     </div>
   );
@@ -77,7 +78,7 @@ function SaleRow({ client }) {
           </div>
         </div>
         <div className="pointer-events-none relative hidden text-right text-xs text-ink-muted sm:block">
-          <p className="text-[11px] text-ink-faint">Entrega</p>
+          <p className="text-2xs text-ink-faint">Entrega</p>
           <p className="text-gold">{formatDate(client.fechaEntrega) || '—'}</p>
         </div>
         <ChevronDown
@@ -109,7 +110,7 @@ function SaleRow({ client }) {
 
           {client.notes && (
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-ink-faint">Notas</p>
+              <p className="text-2xs uppercase tracking-wide text-ink-faint">Notas</p>
               <p className="whitespace-pre-wrap text-sm text-ink-muted">{client.notes}</p>
             </div>
           )}
@@ -193,46 +194,22 @@ export default function SalesList() {
 
   const totalVentas = todas.length;
   const filterActive = !!(desde || hasta);
+  const [fechasAbiertas, alternarFechas] = useAbierto();
 
   return (
     <div>
-      <div className={filterActive ? 'mb-3 opacity-50' : 'mb-3'}>
-        <SelectorMes id="mes-ventas" {...selector} onChange={selector.setMes} total={ventas.length} />
-      </div>
-      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-white/5 bg-navy-900/40 px-4 py-3">
-        <span className="mb-2 flex w-full items-center gap-1.5 text-xs font-medium text-ink-muted sm:w-auto">
-          <CalendarRange size={14} className="text-sky2" /> Filtrar por fecha de entrega
-        </span>
-        <Input
-          label="Desde"
-          type="date"
-          value={desde}
-          onChange={(e) => setDesde(e.target.value)}
-          className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-        />
-        <Input
-          label="Hasta"
-          type="date"
-          value={hasta}
-          onChange={(e) => setHasta(e.target.value)}
-          className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-        />
-        {filterActive && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mb-0.5"
-            onClick={() => {
-              setDesde('');
-              setHasta('');
-            }}
-          >
-            <X size={14} /> Limpiar
-          </Button>
-        )}
-        <span className="mb-2 w-full text-right text-xs text-ink-faint sm:ml-auto sm:w-auto">
-          {filterActive ? `${ventas.length} de ${totalVentas} venta(s) en el lapso` : `${totalVentas} en el histórico`}
-        </span>
+      <div className="mb-4">
+        <SelectorMes
+          id="mes-ventas"
+          {...selector}
+          onChange={(m) => { setDesde(''); setHasta(''); selector.setMes(m); }}
+          periodo={filterActive ? null : selector.periodo}
+          total={ventas.length}
+          extra={fechasAbiertas && <CamposFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} etiquetas={['Entrega desde', 'Entrega hasta']} />}
+        >
+          <FichaFechas desde={desde} hasta={hasta} abierta={fechasAbiertas} onAbrir={alternarFechas} onLimpiar={() => { setDesde(''); setHasta(''); }} />
+          <span className="text-xs text-ink-faint">{totalVentas} en el histórico</span>
+        </SelectorMes>
       </div>
 
       {ventas.length === 0 ? (

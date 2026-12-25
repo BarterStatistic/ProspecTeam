@@ -76,7 +76,7 @@ export default function ValeCitaModal({ cita, onClose }) {
               debe mostrar al llegar a la agencia para que su cita cuente como válida.
             </span>
           </p>
-          <p className="text-[11px] text-ink-faint">
+          <p className="text-2xs text-ink-faint">
             En el celular se abre el menú de compartir: elige WhatsApp para mandárselo directo.
           </p>
           <div className="flex justify-center rounded-xl bg-navy-900/60 p-2">

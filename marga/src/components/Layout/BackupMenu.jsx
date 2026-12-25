@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Database, Download, Upload } from 'lucide-react';
 import { useData } from '../../context/DataContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -17,6 +17,12 @@ export default function BackupMenu({ variant = 'topbar' }) {
   const { exportAll, importAll } = useData();
   const { role } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const alTeclear = (e) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [menuOpen]);
   const [pending, setPending] = useState(null); // parsed backup awaiting a mode choice
   const [error, setError] = useState('');
   const [result, setResult] = useState('');
@@ -65,11 +71,13 @@ export default function BackupMenu({ variant = 'topbar' }) {
 
   return (
     <div className="relative">
-      {variant === 'sidebar' ? (
+      {variant !== 'topbar' ? (
         <button
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted transition hover:bg-white/5 hover:text-ink"
+          className={`flex w-full items-center rounded-xl font-medium text-ink-muted transition hover:bg-white/5 hover:text-ink ${
+            variant === 'riel' ? 'min-h-[48px] flex-col justify-center gap-0.5 text-2xs' : 'gap-2.5 px-2.5 py-2 text-sm tactil:min-h-[44px]'
+          }`}
         >
           <Database size={18} /> Respaldo
         </button>
@@ -85,19 +93,19 @@ export default function BackupMenu({ variant = 'topbar' }) {
           <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
           <div
             className={`absolute z-50 w-52 overflow-hidden rounded-xl border border-white/10 bg-navy-800 shadow-card ${
-              variant === 'sidebar' ? 'bottom-full left-0 mb-2' : 'right-0 mt-2'
+              variant !== 'topbar' ? 'bottom-full left-0 mb-2' : 'right-0 mt-2'
             }`}
           >
             <button
               onClick={handleExport}
-              className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-ink hover:bg-white/5"
+              className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-ink hover:bg-white/5 tactil:min-h-[48px]"
             >
               <Download size={16} className="text-sky2" /> Exportar respaldo
             </button>
             {canImportBackup(role) && (
               <button
                 onClick={handlePickFile}
-                className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-ink hover:bg-white/5"
+                className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-ink hover:bg-white/5 tactil:min-h-[48px]"
               >
                 <Upload size={16} className="text-gold" /> Importar respaldo
               </button>

@@ -12,12 +12,12 @@ export default function HBarChart({ rows, emptyText = 'Sin datos.' }) {
     <ul className="space-y-2">
       {rows.map((r) => (
         <li key={r.label} className="flex items-center gap-3">
-          <span className="w-40 shrink-0 truncate text-xs text-ink-muted" title={r.label}>
+          <span className="w-40 shrink-0 text-xs leading-4 text-ink-muted">
             {r.label}
           </span>
-          <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5">
+          <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-r bg-white/5">
             <span
-              className="block h-full rounded-full transition-all"
+              className="block h-full min-w-[3px] rounded-r transition-all"
               style={{ width: `${(r.value / max) * 100}%`, backgroundColor: r.color }}
             />
           </span>

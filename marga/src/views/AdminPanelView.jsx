@@ -1,27 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
-  CalendarRange,
-  X,
-  Users,
   UserPlus,
   CheckCircle2,
   XCircle,
   TrendingUp,
-  CalendarClock,
-  Layers,
   Info,
-  ShieldCheck,
-  Wallet,
-  Banknote,
-  UserCog,
-  Bot,
-  AlertTriangle,
-  UserCheck,
-  UserX,
+  ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
-import { canViewAdminPanel, canViewPublicidad, canUsarBartersito } from '../lib/permissions.js';
+import { canViewAdminPanel, canViewPublicidad } from '../lib/permissions.js';
 import { useUI } from '../context/UIContext.jsx';
 import { AUTO_TRANSITIONS, sellerColor, UNASSIGNED_COLOR } from '../lib/constants.js';
 import { fromDateInput, toDateInput, formatDate, formatDateTime, formatMXN } from '../lib/format.js';
@@ -33,8 +21,6 @@ import {
   resolveRange,
   sellerStats,
   totals as sumTotals,
-  timeSeries,
-  bucketLabel,
   stageFunnel,
   rejectionNotes,
   authorizationStats,
@@ -45,16 +31,20 @@ import {
 } from '../lib/analytics.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
-import Input from '../components/ui/Input.jsx';
+import { CamposFechas, Ficha, FichaFechas, GrupoFichas, useAbierto } from '../components/ui/Filtros.jsx';
 import Avatar from '../components/ui/Avatar.jsx';
-import MiniBars from '../components/charts/MiniBars.jsx';
 import PublicidadView from './PublicidadView.jsx';
 import AlexIAView from './AlexIAView.jsx';
 import HBarChart from '../components/charts/HBarChart.jsx';
+import PeriodosColumnas from '../components/charts/PeriodosColumnas.jsx';
+import TiempoEnEtapa from '../components/charts/TiempoEnEtapa.jsx';
+import CreditosPorEtapa from '../components/charts/CreditosPorEtapa.jsx';
+import BarraPartes from '../components/charts/BarraPartes.jsx';
+import {
+  creditosPorEtapa, DIAS_LIMITE, detenidos, motivosCancelacion, periodosComparables, resultadoCitas, tiempoEnEtapa,
+} from '../lib/panel.js';
 import ReglasPagoCard from '../components/admin/ReglasPagoCard.jsx';
 import MesesVentaCard from '../components/admin/MesesVentaCard.jsx';
-import LeadsSinTocarCard from '../components/admin/LeadsSinTocarCard.jsx';
-import { MargaMini } from '../components/bartersito/MargaOrbe.jsx';
 
 const DAY = 86_400_000;
 
@@ -87,74 +77,13 @@ const QUICK = [
   { id: 'todo', label: 'Todo' },
 ];
 
-/**
- * Cambio contra el periodo anterior de la misma duración. `invertir` es para
- * medidas donde subir es malo (cancelados). Sin periodo anterior no se pinta.
- */
-function Delta({ actual, previo, invertir = false }) {
-  if (previo == null) return null;
-  if (!previo) {
-    return <p className="text-[11px] text-ink-faint">Sin datos del periodo anterior</p>;
-  }
-  const cambio = ((actual - previo) / previo) * 100;
-  if (Math.abs(cambio) < 0.5) {
-    return <p className="text-[11px] text-ink-faint">Igual que el periodo anterior</p>;
-  }
-  const sube = cambio > 0;
-  const bueno = invertir ? !sube : sube;
-  return (
-    <p className="text-[11px] text-ink-faint">
-      <span className={`font-semibold ${bueno ? 'text-state-success' : 'text-state-danger'}`}>
-        {sube ? '▲' : '▼'} {Math.abs(cambio).toFixed(0)}%
-      </span>{' '}
-      vs. periodo anterior
-    </p>
-  );
-}
-
-function StatCard({ icon: Icon, label, value, hint, tone = 'sky', delta = null }) {
-  const TONES = {
-    sky: 'text-sky2',
-    gold: 'text-gold',
-    success: 'text-state-success',
-    danger: 'text-state-danger',
-  };
-  return (
-    <Card className="p-4">
-      <div className="flex items-center gap-2 text-xs text-ink-muted">
-        <Icon size={14} className={TONES[tone]} />
-        {label}
-      </div>
-      <p className="mt-1 font-head text-[28px] font-extrabold leading-tight tabular-nums text-ink">{value}</p>
-      {delta}
-      {hint && <p className="text-[11px] text-ink-faint">{hint}</p>}
-    </Card>
-  );
-}
-
-/**
- * Grupo de KPIs con su subtítulo. Separa lo que mide el embudo de lo que mide
- * la operación y el dinero: en una sola cuadrícula de 10 tarjetas todo pesaba
- * igual y la última quedaba sola en su renglón.
- */
-function KpiGroup({ title, gridClassName, children }) {
-  return (
-    <section>
-      <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-        {title}
-      </h2>
-      <div className={`grid gap-3 ${gridClassName}`}>{children}</div>
-    </section>
-  );
-}
-
 function Section({ title, hint, children, right }) {
   return (
     <Card className="p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-ink">{title}</h3>
-          {hint && <p className="text-[11px] text-ink-faint">{hint}</p>}
+          {hint && <p className="text-2xs text-ink-faint">{hint}</p>}
         </div>
         {right}
       </div>
@@ -176,6 +105,7 @@ export default function AdminPanelView() {
     sellerAvatars,
     teamUsernames,
     promotorUsernames,
+    dinamoPorFolio,
   } = useData();
   // Abre en el mes de venta en curso, el mismo corte que la sección Comisiones.
   const [desde, setDesde] = useState(() => toDateInput(quickRange('mes', configComisiones)[0]));
@@ -186,7 +116,9 @@ export default function AdminPanelView() {
   const [promotorSel, setPromotorSel] = useState('');
   // Pestaña del panel: ventas y equipo, publicidad y agencia, o Alex IA (estas dos, solo admin).
   const [pestana, setPestana] = useState('ventas');
-  const { openBartersito } = useUI();
+  const [todasNotas, setTodasNotas] = useState(false);
+  const { goToSection, openEditClient } = useUI();
+  const [fechasAbiertas, alternarFechas] = useAbierto();
 
   // Everyone who appears in the data, plus registered users with no activity
   // yet, so a new vendedor is filterable from day one. El bucket "Sin asignar"
@@ -222,21 +154,7 @@ export default function AdminPanelView() {
   );
   const totals = useMemo(() => sumTotals(rows), [rows]);
 
-  // Periodo anterior de la misma duración, para comparar los KPIs. Solo
-  // cuando hay fecha de inicio: "Todo" no tiene un antes con qué compararse.
-  const previos = useMemo(() => {
-    if (!desde) return null;
-    const dur = to - from;
-    return sumTotals(
-      sellerStats(clientesFiltrados, citas, from - dur - 1, from - 1, selected.length ? selected : sellers),
-    );
-  }, [desde, clientesFiltrados, citas, from, to, selected, sellers]);
-
   const activeSellers = selected.length ? selected : sellers;
-  const series = useMemo(
-    () => timeSeries(clientesFiltrados, from, to, activeSellers),
-    [clientesFiltrados, from, to, activeSellers],
-  );
   const funnel = useMemo(
     () => stageFunnel(clientesFiltrados, activeSellers),
     [clientesFiltrados, activeSellers],
@@ -280,6 +198,22 @@ export default function AdminPanelView() {
     [comisiones, desde, hasta, selected, promotorSel],
   );
 
+  // El periodo elegido junto a los anteriores de su mismo tamaño.
+  const periodos = useMemo(
+    () =>
+      periodosComparables({ from, to, config: configComisiones }).map((p) => ({
+        ...p,
+        ...sumTotals(sellerStats(clientesFiltrados, [], p.from, p.to, activeSellers)),
+      })),
+    [from, to, configComisiones, clientesFiltrados, activeSellers],
+  );
+  const medida = (campo) => periodos.map((p) => ({ ...p, valor: p[campo] }));
+  const tiempos = useMemo(() => tiempoEnEtapa(clientesFiltrados, activeSellers), [clientesFiltrados, activeSellers]);
+  const parados = useMemo(() => detenidos(tiempos, dinamoPorFolio), [tiempos, dinamoPorFolio]);
+  const creditos = useMemo(() => Object.values(dinamoPorFolio ?? {}), [dinamoPorFolio]);
+  const resCitas = useMemo(() => resultadoCitas(citas, from, to, selected.length ? selected : sellers), [citas, from, to, selected, sellers]);
+  const motivos = useMemo(() => motivosCancelacion(clientesFiltrados, from, to, activeSellers), [clientesFiltrados, from, to, activeSellers]);
+
   if (!canViewAdminPanel(role)) {
     return (
       <p className="px-2 py-16 text-center text-sm text-ink-faint">
@@ -292,16 +226,24 @@ export default function AdminPanelView() {
     setSelected((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   }
 
+  function elegirPeriodo(p) {
+    // El mes en curso es la ficha «este mes», que llega solo hasta hoy.
+    if (p.enCurso && p.clave === mesVenta(Date.now(), configComisiones)) return applyQuick('mes');
+    setDesde(toDateInput(p.from));
+    setHasta(toDateInput(p.to));
+  }
+
   function applyQuick(id) {
     const [d, h] = quickRange(id, configComisiones);
     setDesde(d ? toDateInput(d) : '');
     setHasta(h ? toDateInput(h) : '');
   }
 
-  const rangeActive = !!(desde || hasta);
-  const unidad = series.bucket === 'dia' ? 'día' : series.bucket === 'semana' ? 'semana' : 'mes';
-  const puntos = (campo) =>
-    series.points.map((p) => ({ label: bucketLabel(p.start, series.bucket), value: p[campo] }));
+  // Periodo rápido que coincide con las fechas puestas (para marcar su ficha).
+  const rapido = QUICK.find((q) => {
+    const [d, h] = quickRange(q.id, configComisiones);
+    return (d ? toDateInput(d) : '') === desde && (h ? toDateInput(h) : '') === hasta;
+  })?.id;
   // Las columnas que solo reenvían a otra sección siempre están vacías.
   const etapas = funnel.filter((f) => !AUTO_TRANSITIONS[f.id]);
   const etapaMayor = etapas.reduce((m, f) => (f.count > (m?.count ?? 0) ? f : m), null);
@@ -317,18 +259,13 @@ export default function AdminPanelView() {
           key={id}
           onClick={() => setPestana(id)}
           aria-current={pestana === id ? 'page' : undefined}
-          className={`-mb-px whitespace-nowrap border-b-2 px-0.5 py-2.5 text-sm font-semibold transition ${
+          className={`-mb-px whitespace-nowrap border-b-2 px-0.5 py-2.5 text-sm tactil:min-h-[44px] tactil:min-w-[44px] font-semibold transition ${
             pestana === id ? 'border-gold text-ink' : 'border-transparent text-ink-faint hover:text-ink-muted'
           }`}
         >
           {label}
         </button>
       ))}
-      {canUsarBartersito(role) && (
-        <Button variant="outline" size="sm" onClick={openBartersito} className="ml-auto hidden md:inline-flex">
-          <MargaMini size={16} /> Hablar con Marga
-        </Button>
-      )}
     </div>
   );
 
@@ -358,281 +295,124 @@ export default function AdminPanelView() {
     <div className="h-full overflow-y-auto px-3 py-3 sm:px-6 md:py-5">
       <div className="mx-auto max-w-6xl space-y-3.5">
         {pestanas}
-        {/* ---------------- Filters ---------------- */}
-        <Card className="p-4">
+        {/* ---------------- Filtros: un renglón por filtro ---------------- */}
+        <Card className="space-y-2.5 px-4 py-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 flex items-center gap-1.5 text-xs font-medium text-ink-faint">
-              <Users size={14} className="text-sky2" /> Vendedor:
-            </span>
-            <button
-              onClick={() => setSelected([])}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                selected.length === 0
-                  ? 'bg-gold/20 text-gold'
-                  : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
-              }`}
-            >
-              Todo el equipo
-            </button>
-            {sellers.map((key) => {
-              const on = selected.includes(key);
-              const color = colorOf(key);
-              const photo = avatarOf(key);
-              return (
-                <button
-                  key={key}
-                  onClick={() => toggleSeller(key)}
-                  aria-pressed={on}
-                  className={`flex items-center gap-1.5 rounded-full py-1 pr-3 text-xs font-medium transition ${
-                    photo ? 'pl-1' : 'pl-3'
-                  } ${on ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
-                  style={{ backgroundColor: on ? `${color}33` : 'rgba(255,255,255,0.05)' }}
-                >
-                  {photo ? (
-                    <Avatar photo={photo} name={sellerLabel(key)} color={color} size={18} />
-                  ) : (
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: color }}
-                    />
-                  )}
-                  {sellerLabel(key)}
-                </button>
-              );
-            })}
-          </div>
-
-          {promotorUsernames.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-3">
-              <span className="mr-1 flex items-center gap-1.5 text-xs font-medium text-ink-faint">
-                <UserCog size={14} className="text-sky2" /> Promotor:
-              </span>
-              <button
-                onClick={() => setPromotorSel('')}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                  promotorSel === ''
-                    ? 'bg-gold/20 text-gold'
-                    : 'bg-white/5 text-ink-muted hover:bg-white/10 hover:text-ink'
-                }`}
-              >
-                Todos
-              </button>
-              {promotorUsernames.map((name) => {
-                const on = promotorSel === name;
-                const color = sellerColor(name, sellerColors);
-                const photo = sellerAvatars[name];
-                return (
-                  <button
-                    key={name}
-                    onClick={() => setPromotorSel(on ? '' : name)}
-                    aria-pressed={on}
-                    className={`flex items-center gap-1.5 rounded-full py-1 pr-3 text-xs font-medium transition ${
-                      photo ? 'pl-1' : 'pl-3'
-                    } ${on ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
-                    style={{ backgroundColor: on ? `${color}33` : 'rgba(255,255,255,0.05)' }}
-                  >
-                    {photo ? (
-                      <Avatar photo={photo} name={name} color={color} size={18} />
-                    ) : (
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: color }}
-                      />
-                    )}
-                    {name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-white/5 pt-3">
-            <span className="mb-2 flex w-full items-center gap-1.5 text-xs font-medium text-ink-muted sm:w-auto">
-              <CalendarRange size={14} className="text-sky2" /> Periodo
-            </span>
-            <Input
-              label="Inicio"
-              type="date"
-              value={desde}
-              onChange={(e) => setDesde(e.target.value)}
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-            />
-            <Input
-              label="Fin"
-              type="date"
-              value={hasta}
-              onChange={(e) => setHasta(e.target.value)}
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-            />
-            <div className="mb-1 flex flex-wrap gap-1.5">
+            <GrupoFichas etiqueta="Periodo">
               {QUICK.map((q) => (
-                <button
-                  key={q.id}
-                  onClick={() => applyQuick(q.id)}
-                  className="rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-ink-muted transition hover:bg-white/10 hover:text-ink"
-                >
+                <Ficha key={q.id} activa={rapido === q.id} onClick={() => applyQuick(q.id)}>
                   {q.id === 'mes' ? etiquetaMes(mesVenta(Date.now(), configComisiones)) : q.label}
-                </button>
+                </Ficha>
               ))}
-              {rangeActive && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setDesde('');
-                    setHasta('');
-                  }}
-                >
-                  <X size={14} /> Limpiar
-                </Button>
-              )}
-            </div>
-            <span className="mb-2 ml-auto text-xs text-ink-faint">
-              {formatDate(from)} → {formatDate(to)}
-            </span>
+              <FichaFechas desde={rapido ? '' : desde} hasta={rapido ? '' : hasta} abierta={fechasAbiertas} onAbrir={alternarFechas} onLimpiar={() => applyQuick('todo')} />
+            </GrupoFichas>
+            <span className="ml-auto text-xs text-ink-faint">{formatDate(from)} – {formatDate(to)}</span>
+          </div>
+          {fechasAbiertas && <CamposFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} etiquetas={['Inicio', 'Fin']} />}
+          <div className="flex flex-wrap gap-x-6 gap-y-2.5">
+            <GrupoFichas etiqueta="Vendedor">
+              <Ficha activa={selected.length === 0} onClick={() => setSelected([])}>Todo el equipo</Ficha>
+              {sellers.map((key) => (
+                <Ficha key={key} activa={selected.includes(key)} color={colorOf(key)} onClick={() => toggleSeller(key)}>{sellerLabel(key)}</Ficha>
+              ))}
+            </GrupoFichas>
+            {promotorUsernames.length > 0 && (
+              <GrupoFichas etiqueta="Promotor">
+                <Ficha activa={promotorSel === ''} onClick={() => setPromotorSel('')}>Todos</Ficha>
+                {promotorUsernames.map((name) => (
+                  <Ficha key={name} activa={promotorSel === name} color={sellerColor(name, sellerColors)} onClick={() => setPromotorSel(promotorSel === name ? '' : name)}>{name}</Ficha>
+                ))}
+              </GrupoFichas>
+            )}
           </div>
         </Card>
 
-        {/* ---------------- KPIs ---------------- */}
-        <KpiGroup title="Embudo" gridClassName="grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              icon={UserPlus}
-              label="Prospectos registrados"
-              value={totals.registros}
-              delta={previos && <Delta actual={totals.registros} previo={previos.registros} />}
-              hint="Alta dentro del periodo"
-            />
-            <StatCard
-              icon={CheckCircle2}
-              label="Ventas concretadas"
-              value={totals.ventas}
-              delta={previos && <Delta actual={totals.ventas} previo={previos.ventas} />}
-              hint="Por fecha de entrega"
-              tone="success"
-            />
-            <StatCard
-              icon={TrendingUp}
-              label="Conversión"
-              value={`${totals.conversion.toFixed(1)}%`}
-              delta={previos && <Delta actual={totals.conversion} previo={previos.conversion} />}
-              hint="Ventas ÷ registros del periodo"
-              tone="gold"
-            />
-            <StatCard
-              icon={XCircle}
-              label="Cancelados"
-              value={totals.cancelados}
-              delta={previos && <Delta actual={totals.cancelados} previo={previos.cancelados} invertir />}
-              hint={`${totals.cancelacion.toFixed(1)}% de los registros`}
-              tone="danger"
-            />
-        </KpiGroup>
-
-        <KpiGroup title="Operación" gridClassName="grid-cols-2 sm:grid-cols-3">
-            <StatCard
-              icon={CalendarClock}
-              label="Citas agendadas"
-              value={totals.citas}
-              hint={`${totals.citasAsistieron} asistieron`}
-            />
-            <StatCard
-              icon={Layers}
-              label="Cartera activa"
-              value={totals.enProceso}
-              hint="Prospectos + procesos hoy"
-            />
-            <StatCard
-              icon={ShieldCheck}
-              label="Autorizaciones (Buró)"
-              value={totalAutorizaciones}
-              hint="Llenados completos vía extensión o servicio"
-            />
-        </KpiGroup>
-
-        <KpiGroup title="Dinero" gridClassName="grid-cols-1 sm:grid-cols-3">
-            <StatCard
-              icon={Wallet}
-              label="Ingreso total global"
-              value={formatMXN(dinero.ingreso)}
-              hint="Comisiones de las ventas facturadas en el periodo"
-              tone="gold"
-            />
-            <StatCard
-              icon={TrendingUp}
-              label="Neto admin"
-              value={formatMXN(dinero.neto)}
-              hint="Tu utilidad: total menos vendedor y promotor"
-              tone="success"
-            />
-            <StatCard
-              icon={Banknote}
-              label="Total monto financiado"
-              value={formatMXN(dinero.financiado)}
-              hint={`${dinero.ventas} venta${dinero.ventas === 1 ? '' : 's'} facturada${dinero.ventas === 1 ? '' : 's'}`}
-            />
-        </KpiGroup>
-
-        {/* ---------------- Leads calientes sin tocar (Fase B) ---------------- */}
-        <LeadsSinTocarCard />
-
-        {/* ---------------- Evolución y cartera ---------------- */}
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[1.15fr_1fr]">
-          <Section
-            title="Evolución"
-            hint={`Cada medida con su propia escala, por ${unidad}. Toca una barra para ver el dato.`}
-          >
-            <div className="space-y-4">
-              <MiniBars label="Registrados" color="#56C6FA" points={puntos('registros')} total={totals.registros} unidad={unidad} />
-              <MiniBars label="Ventas" color="#4ADE80" points={puntos('ventas')} total={totals.ventas} unidad={unidad} />
-              <MiniBars label="Cancelados" color="#F87171" points={puntos('cancelados')} total={totals.cancelados} unidad={unidad} />
-            </div>
-            {series.points.length > 1 && (
-              <div className="mt-1.5 flex justify-between text-[10.5px] text-ink-faint md:ml-[130px]">
-                <span>{bucketLabel(series.points[0].start, series.bucket)}</span>
-                <span>{bucketLabel(series.points[series.points.length - 1].start, series.bucket)}</span>
+        {/* ---------------- El periodo contra los anteriores ---------------- */}
+        <Section
+          title={periodos.filter((p) => p.actual).length === 1 ? 'Este periodo contra los anteriores' : 'Mes por mes (últimos seis)'}
+          hint="Toca una columna para ver el Panel en ese periodo."
+        >
+          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
+            <PeriodosColumnas titulo="Prospectos registrados" icon={UserPlus} color="rgb(var(--cielo))" total={totals.registros} nota="en el periodo" periodos={medida('registros')} onElegir={elegirPeriodo} />
+            <PeriodosColumnas titulo="Ventas concretadas" icon={CheckCircle2} color="rgb(var(--ok))" total={totals.ventas} nota="por fecha de entrega" periodos={medida('ventas')} onElegir={elegirPeriodo} />
+            <PeriodosColumnas titulo="Cancelados" icon={XCircle} color="rgb(var(--mal))" total={totals.cancelados} nota="en el periodo" periodos={medida('cancelados')} onElegir={elegirPeriodo} />
+            <div>
+              <p className="flex items-center gap-2 text-xs text-ink-muted"><TrendingUp size={14} className="text-gold" />Conversión</p>
+              <p className="mt-1 font-head text-dato font-extrabold leading-tight tabular-nums text-ink">{totals.ventas} de {totals.registros}</p>
+              <div className="mt-3 h-2.5 rounded bg-white/10" role="img" aria-label={`Conversión ${totals.conversion.toFixed(1)} %`}>
+                <div className="h-full rounded bg-gold" style={{ width: `${Math.min(100, totals.conversion)}%` }} />
               </div>
-            )}
-          </Section>
-
-          <Section
-            title="Dónde está la cartera hoy"
-            hint="Clientes por etapa"
-            right={
-              <span
-                className="flex items-center gap-1 whitespace-nowrap text-[11px] text-ink-faint"
-                title="Marga no guarda el historial de movimientos entre columnas, así que esto muestra dónde están las tarjetas hoy, sin filtrar por fechas."
-              >
-                <Info size={12} /> Sin filtro de fecha
-              </span>
-            }
-          >
-            {[
-              ['prospectos', 'Prospectos', '#56C6FA'],
-              ['procesos', 'Procesos', '#FFD11A'],
-            ].map(([sec, titulo, color]) => (
-              <div key={sec} className="mb-3 last:mb-0">
-                <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
-                  {titulo}
-                </p>
-                <HBarChart
-                  rows={etapas
-                    .filter((f) => f.section === sec)
-                    .map((f) => ({ label: f.label, value: f.count, color }))}
-                  emptyText="Sin clientes en este tablero."
-                />
-              </div>
-            ))}
-            {etapaMayor && etapaMayor.count > 0 && (
-              <p className="mt-3 flex items-center gap-2 rounded-[10px] bg-navy-700 px-3 py-2 text-[12.5px] text-ink-muted">
-                <AlertTriangle size={15} className="shrink-0 text-state-warning" />
-                <span>
-                  Donde más se acumula: <b className="text-ink">{etapaMayor.label}</b> ({etapaMayor.count}{' '}
-                  {etapaMayor.count === 1 ? 'cliente' : 'clientes'})
-                </span>
+              <p className="mt-2 text-xs text-ink-muted">
+                {totals.conversion.toFixed(1)}% de ventas y {totals.cancelacion.toFixed(1)}% de cancelados, sobre los registros del mismo periodo.
               </p>
-            )}
+            </div>
+          </div>
+        </Section>
+
+        {/* ---------------- Tiempo en etapa ---------------- */}
+        <Section
+          title="Cuánto lleva cada cliente en su etapa"
+          hint={`Cada punto es un cliente, hoy. En naranja, los que pasaron la línea: ${DIAS_LIMITE.procesos} días en Procesos y ${DIAS_LIMITE.prospectos} en Prospectos.`}
+          right={<span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-2xs text-ink-faint" title="Muestra dónde están las tarjetas hoy, sin filtrar por fechas."><Info size={12} /> Sin filtro de fecha</span>}
+        >
+          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-[1.6fr_1fr]">
+            <div className="space-y-5">
+              <TiempoEnEtapa titulo="Procesos" filas={tiempos.filter((f) => f.section === 'procesos')} onAbrir={openEditClient} />
+              <TiempoEnEtapa titulo="Prospectos" filas={tiempos.filter((f) => f.section === 'prospectos')} onAbrir={openEditClient} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-ink-muted">Los más detenidos en Procesos</p>
+              {parados.length === 0 ? (
+                <p className="mt-2 text-xs text-ink-faint">Nadie pasa de {DIAS_LIMITE.procesos} días en su etapa.</p>
+              ) : (
+                <ul className="mt-1">
+                  {parados.map((x) => (
+                    <li key={x.client.id} className="border-b border-white/[0.08] last:border-0">
+                      <button type="button" onClick={() => openEditClient(x.client)} className="grid w-full grid-cols-[1fr_auto] gap-x-3 py-2.5 text-left text-xs transition hover:bg-white/[0.04]">
+                        <span className="min-w-0">
+                          <b className="block truncate font-semibold text-ink">{x.nombre}</b>
+                          <span className="block text-ink-muted">{x.etapa}</span>
+                          {x.motivo && <span className="mt-0.5 line-clamp-2 text-ink-muted">{x.motivo}</span>}
+                        </span>
+                        <span className="text-right"><b className="block font-head text-lg font-bold leading-5 tabular-nums text-state-warning">{x.dias}</b><span className="text-2xs text-ink-faint">días</span></span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {etapaMayor && etapaMayor.count > 0 && (
+                <p className="mt-3 text-xs text-ink-muted">
+                  Donde más se acumula: <b className="text-ink">{etapaMayor.label}</b> ({etapaMayor.count} {etapaMayor.count === 1 ? 'cliente' : 'clientes'})
+                </p>
+              )}
+            </div>
+          </div>
+        </Section>
+
+        {/* ---------------- Créditos en Dinamo ---------------- */}
+        {creditos.length > 0 && (
+          <Section
+            title="Dónde se atoran los créditos en Dinamo"
+            hint={`Un cuadro por crédito leído: ${creditos.length} en total, ${creditos.filter((c) => !c.desaparecido).length} siguen en la bandeja. Sin filtro de fecha.`}
+          >
+            <CreditosPorEtapa filas={creditosPorEtapa(creditos)} />
           </Section>
-        </div>
+        )}
+
+        {/* Cartera, buró y dinero en un renglón; las cifras de dinero llevan a Comisiones. */}
+        <Card className="flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
+          {[
+            ['Cartera activa', totals.enProceso],
+            ['Autorizaciones (Buró)', totalAutorizaciones],
+            ['Ventas facturadas', dinero.ventas],
+            ['Ingreso total', formatMXN(dinero.ingreso)],
+            ['Neto admin', formatMXN(dinero.neto)],
+            ['Monto financiado', formatMXN(dinero.financiado)],
+          ].map(([k, v]) => (
+            <p key={k} className="text-xs text-ink-muted">{k}<span className="block font-head text-lg font-bold tabular-nums text-ink">{v}</span></p>
+          ))}
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => goToSection('comisiones')}>Abrir Comisiones <ChevronRight size={15} /></Button>
+        </Card>
 
         {/* ---------------- Equipo ---------------- */}
         <Section title="Equipo" hint="Ordenado por ventas del periodo">
@@ -642,8 +422,8 @@ export default function AdminPanelView() {
             <>
               {/* Computadora: tabla con la barra de registros dentro de la celda. */}
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[700px] text-left text-[13px] tabular-nums">
-                  <thead className="text-[11.5px] text-ink-faint">
+                <table className="w-full min-w-[700px] text-left text-xs tabular-nums">
+                  <thead className="text-2xs text-ink-faint">
                     <tr className="border-b border-white/10">
                       <th className="py-2 pr-3 font-semibold">Vendedor</th>
                       <th className="py-2 pr-3 text-right font-semibold">Registros</th>
@@ -679,7 +459,7 @@ export default function AdminPanelView() {
                         <td className="py-2.5 pr-3 text-right font-bold text-ink">{r.ventas}</td>
                         <td className="py-2.5 pr-3 text-right">
                           <span className="rounded-full bg-navy-700 px-2 py-0.5 text-xs font-semibold text-ink">
-                            {r.conversion.toFixed(1)}%
+                            {r.ventas} de {r.registros}
                           </span>
                         </td>
                         <td className="py-2.5 pr-3 text-right text-ink-muted">{r.cancelados}</td>
@@ -698,7 +478,7 @@ export default function AdminPanelView() {
                       <td className="py-2 pr-3">Total</td>
                       <td className="py-2 pr-3 text-right">{totals.registros}</td>
                       <td className="py-2 pr-3 text-right">{totals.ventas}</td>
-                      <td className="py-2 pr-3 text-right">{totals.conversion.toFixed(1)}%</td>
+                      <td className="py-2 pr-3 text-right">{totals.ventas} de {totals.registros}</td>
                       <td className="py-2 pr-3 text-right">{totals.cancelados}</td>
                       <td className="py-2 pr-3 text-right">
                         {totals.citas}
@@ -719,7 +499,7 @@ export default function AdminPanelView() {
                     <div className="mb-2 flex items-center gap-2 font-semibold text-ink">
                       <Avatar photo={avatarOf(r.key)} name={r.label} color={colorOf(r.key)} size={24} />
                       <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                      <span className="rounded-full bg-navy-800 px-2 py-0.5 text-xs">{r.conversion.toFixed(1)}%</span>
+                      <span className="rounded-full bg-navy-800 px-2 py-0.5 text-xs">{r.ventas} de {r.registros}</span>
                     </div>
                     <div className="grid grid-cols-4 gap-1 tabular-nums">
                       {[
@@ -729,8 +509,8 @@ export default function AdminPanelView() {
                         ['Citas', r.citas],
                       ].map(([k, v]) => (
                         <div key={k}>
-                          <p className="text-[11px] text-ink-faint">{k}</p>
-                          <p className="font-head text-[17px] font-bold text-ink">{v}</p>
+                          <p className="text-2xs text-ink-faint">{k}</p>
+                          <p className="font-head text-lg font-bold text-ink">{v}</p>
                         </div>
                       ))}
                     </div>
@@ -740,7 +520,7 @@ export default function AdminPanelView() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-[11px] text-ink-faint">
+              <p className="mt-2 text-2xs text-ink-faint">
                 Citas: agendadas / asistieron. La conversión compara las ventas entregadas contra los
                 prospectos registrados en el mismo periodo. Autorizaciones cuenta llenados completos del
                 Buró Automático.
@@ -754,40 +534,25 @@ export default function AdminPanelView() {
           title="Citas y asistencia"
           hint="Citas del periodo por fecha de la cita. El vendedor las confirma; tú o la promotora registran si el cliente fue."
         >
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatCard
-              icon={Bot}
-              label="Agendadas por Alex"
-              value={totals.citasAlex}
-              hint={`${totals.citas} citas en total`}
-              tone="gold"
+          <div className="mb-4">
+            <BarraPartes
+              etiqueta="Resultado de las citas"
+              partes={[
+                { id: 'si', label: 'Asistieron', valor: resCitas.asistio, clase: 'bg-state-success' },
+                { id: 'nada', label: 'Pasaron sin registrar', valor: resCitas.sinRegistrar, clase: 'bg-ink-faint' },
+                { id: 'no', label: 'No asistieron', valor: resCitas.noAsistio, clase: 'bg-state-danger' },
+                { id: 'falta', label: 'Por venir', valor: resCitas.porVenir, clase: 'bg-sky2' },
+              ]}
             />
-            <StatCard
-              icon={CheckCircle2}
-              label="Confirmadas"
-              value={totals.citasConfirmadas}
-              hint="Confirmadas por el vendedor"
-              tone="success"
-            />
-            <StatCard
-              icon={UserCheck}
-              label="Asistieron"
-              value={totals.citasAsistieron}
-              hint="El cliente fue a la cita"
-              tone="success"
-            />
-            <StatCard
-              icon={UserX}
-              label="No asistieron"
-              value={totals.citasNoAsistieron}
-              hint="El cliente no fue"
-              tone="danger"
-            />
+            <p className="mt-3 text-xs text-ink-muted">
+              {resCitas.total} citas en total: <b className="text-ink">{resCitas.alex}</b> agendadas por Alex y <b className="text-ink">{resCitas.confirmadas}</b> confirmadas.
+              {resCitas.sinRegistrar > 0 && ' Las que pasaron sin registrar se cierran en Citas.'}
+            </p>
           </div>
           {rows.length > 0 && (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[460px] text-left text-[13px] tabular-nums">
-                <thead className="text-[11.5px] text-ink-faint">
+              <table className="w-full min-w-[460px] text-left text-xs tabular-nums">
+                <thead className="text-2xs text-ink-faint">
                   <tr className="border-b border-white/10">
                     <th className="py-2 pr-3 font-semibold">Vendedor</th>
                     <th className="py-2 pr-3 text-right font-semibold">Citas</th>
@@ -825,16 +590,19 @@ export default function AdminPanelView() {
         </Section>
 
         {/* ---------------- Motivos de cancelación ---------------- */}
-        <Section title="Motivos de cancelación" hint="Notas de rechazo registradas en el periodo">
+        <Section title="Motivos de cancelación" hint="El motivo se elige al cancelar; la nota sigue igual">
+          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+          <HBarChart rows={motivos.map((m) => ({ label: m.label, value: m.value, color: m.id === 'sin' ? 'rgb(var(--ink-faint))' : 'rgb(var(--mal))' }))} emptyText="Sin cancelaciones en el periodo." />
+          <div>
           {rechazos.length === 0 ? (
             <p className="py-6 text-center text-xs text-ink-faint">
               Sin cancelaciones con nota en el periodo seleccionado.
             </p>
           ) : (
             <ul className="space-y-2">
-              {rechazos.map((c) => (
+              {rechazos.slice(0, todasNotas ? undefined : 4).map((c) => (
                 <li key={c.id} className="rounded-lg bg-navy-900/50 px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-ink-faint">
+                  <div className="flex flex-wrap items-center gap-x-2 text-2xs text-ink-faint">
                     <span
                       className="h-2 w-2 rounded-full"
                       style={{ backgroundColor: colorOf(c.createdBy || UNASSIGNED_KEY) }}
@@ -850,8 +618,17 @@ export default function AdminPanelView() {
                   </p>
                 </li>
               ))}
+              {rechazos.length > 4 && (
+                <li>
+                  <Button variant="outline" size="sm" onClick={() => setTodasNotas(!todasNotas)}>
+                    {todasNotas ? 'Ver menos' : `Ver las ${rechazos.length} notas`}
+                  </Button>
+                </li>
+              )}
             </ul>
           )}
+          </div>
+          </div>
         </Section>
 
         {/* ---------------- Meses de venta (duración de las rachas) ---------------- */}
