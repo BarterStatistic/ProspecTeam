@@ -40,6 +40,7 @@ export default function ClientFormModal({ open, initial, onClose }) {
     updateClient,
     reasignarVendedor,
     sustituirCliente,
+    buscarDuplicadoServidor,
     promotorUsernames,
     teamUsernames,
   } = useData();
@@ -47,6 +48,7 @@ export default function ClientFormModal({ open, initial, onClose }) {
   const [values, setValues] = useState(emptyClient());
   const [error, setError] = useState('');
   const [dupMatch, setDupMatch] = useState(null);
+  const [buscando, setBuscando] = useState(false);
 
   const isEdit = !!initial?.id;
 
@@ -106,7 +108,7 @@ export default function ClientFormModal({ open, initial, onClose }) {
     return true;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     if (!validate()) return;
     // Duplicate check only on new clients (exclude self on edit is implicit).
@@ -121,6 +123,18 @@ export default function ClientFormModal({ open, initial, onClose }) {
       if (match) {
         setDupMatch(match);
         return;
+      }
+      // Las tarjetas de otros vendedores ya no llegan a este equipo: el servidor revisa todas.
+      if (buscando) return;
+      setBuscando(true);
+      try {
+        const remoto = await buscarDuplicadoServidor(values);
+        if (remoto) {
+          setDupMatch(remoto);
+          return;
+        }
+      } finally {
+        setBuscando(false);
       }
     }
     save();
@@ -156,8 +170,8 @@ export default function ClientFormModal({ open, initial, onClose }) {
             <Button variant="ghost" onClick={onClose}>
               Cancelar
             </Button>
-            <Button variant="gold" onClick={handleSubmit}>
-              {isEdit ? 'Guardar cambios' : 'Agregar'}
+            <Button variant="gold" onClick={handleSubmit} disabled={buscando}>
+              {isEdit ? 'Guardar cambios' : buscando ? 'Revisando…' : 'Agregar'}
             </Button>
           </>
         }
@@ -283,6 +297,8 @@ export default function ClientFormModal({ open, initial, onClose }) {
             await sustituirCliente(tarjeta.id, values, {
               aProcesos: aProcesos || values.section === 'procesos',
               vendedor: isPromotor(role) ? null : undefined,
+              // Si es de otro vendedor, este equipo no la tiene: se manda la que regresó el servidor.
+              actual: tarjeta,
             });
             setDupMatch(null);
             onClose();
