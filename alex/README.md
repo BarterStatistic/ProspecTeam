@@ -27,6 +27,9 @@ llena sola con un disparador sobre `marga_clients` y no caduca (las tarjetas del
 | `build_prompt_desde_3.2.py` | Cómo se armó 3.3 a partir del prompt de 3.2: qué secciones se reemplazaron y cuáles quedaron intactas. Es historial, no hace falta correrlo. |
 | `contexto-cliente.js` | Nodo Code "Contexto cliente": arma el bloque CLIENT STATE y calcula el siguiente paso de la venta. |
 | `contexto-cliente.test.mjs` | Pruebas de ese nodo: `node --test alex/contexto-cliente.test.mjs`. |
+| `limpiar-respuesta.js` | Nodo Code "Limpiar respuesta": separa lo que ve el cliente del texto interno que Alex a veces escribe. |
+| `rescatar-herramientas.js` | Nodo Code "Rescatar herramientas": saca los datos de ese texto para ejecutar lo que Alex no ejecutó. |
+| `decidir-rescate.js` | Nodo Code "Decidir" del flujo "ALEX - Rescate de avisos" (`RrPrRkXa1VQARqRa`): evita repetir avisos. |
 | `banco-pruebas.mjs` | Manda conversaciones de ejemplo a un flujo de pruebas en n8n y muestra lo que contestaría Alex. |
 
 ## Cómo funciona un mensaje
@@ -37,7 +40,10 @@ llena sola con un disparador sobre `marga_clients` y no caduca (las tarjetas del
 4. **Contexto cliente** junta eso con las etiquetas y atributos de Chatwoot y escribe el estado del cliente y
    el siguiente paso (qué dato falta, o "pide la INE", o "ya lo lleva un vendedor: no pidas papeles").
 5. El agente contesta siguiendo ese paso. **Limpiar respuesta** quita el formato que WhatsApp no muestra.
-6. Lo que Alex guarda con la herramienta CRM Chatwoot vuelve a él como estado en el siguiente mensaje y
+6. Si Alex escribió una herramienta (CRM, nota, aviso) en vez de ejecutarla, el cliente no la ve y
+   **ALEX - Rescate de avisos** la ejecuta. `alex_rescate_memoria` (migración 009) limpia la memoria y guarda
+   el original en `alex_memoria_limpiada`.
+7. Lo que Alex guarda con la herramienta CRM Chatwoot vuelve a él como estado en el siguiente mensaje y
    actualiza la tarjeta de Marga.
 
 ## Probar un cambio de prompt sin tocar clientes
